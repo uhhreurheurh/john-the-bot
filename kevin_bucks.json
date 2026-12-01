@@ -9,8 +9,8 @@
     "1012447798190420018": 2860,
     "1024375691434803200": 1030,
     "1027721872860790785": 1080,
-    "1036557333121212486": 19440,
-    "1041696919564595241": 10754,
+    "1036557333121212486": 19510,
+    "1041696919564595241": 10944,
     "1044015520044810333": 1020,
     "1052941102950400010": 1010,
     "1053807116688822432": 1260,
@@ -69,7 +69,7 @@
     "1191204612326293507": 1010,
     "1195756226424868955": 1060,
     "1197152334053134448": 1150,
-    "1198980443823947927": 1070,
+    "1198980443823947927": 1080,
     "1200308053149499452": 1020,
     "1202931849106694157": 1010,
     "1207030463894528040": 1010,
@@ -88,7 +88,7 @@
     "1241405126716031088": 1040,
     "1243316863891411037": 1020,
     "1243437928873459777": 1300,
-    "1244372075813273742": 5360,
+    "1244372075813273742": 5400,
     "1246424528922345485": 1010,
     "1248753730883424257": 1060,
     "1249694415224700952": 1090,
@@ -101,7 +101,7 @@
     "1267669742865616899": 1010,
     "1273402254174589021": 3390,
     "1275705490365612089": 2020,
-    "1280925475677536276": 3960,
+    "1280925475677536276": 3990,
     "1281577246993420368": 1010,
     "1283121698857816207": 2020,
     "1284455275616538672": 1390,
@@ -133,7 +133,7 @@
     "1322944286169366568": 1020,
     "1324705584003416074": 2860,
     "1324796403532304455": 2020,
-    "1332163266524221524": 3500,
+    "1332163266524221524": 3540,
     "1333894294494384294": 1460,
     "1335210655430610984": 1020,
     "1336701391678345219": 1010,
@@ -165,7 +165,7 @@
     "1364246068849672252": 1070,
     "1366835624015036548": 1010,
     "1366849419202269207": 1010,
-    "1368674912943866010": 8996,
+    "1368674912943866010": 9006,
     "1369013147566080062": 1070,
     "1371909595584397403": 1010,
     "137320411435237376": 1030,
@@ -202,7 +202,7 @@
     "1402143916282744834": 1010,
     "1402902870818558084": 1140,
     "1402993641495990414": 1010,
-    "1403862921678950480": 15648,
+    "1403862921678950480": 15658,
     "1406702126763217109": 1220,
     "1408013144789614622": 1120,
     "1409312031823368337": 1020,
@@ -243,7 +243,7 @@
     "1451618298331402341": 1040,
     "1451898513796628644": 1020,
     "1452949431660839038": 1030,
-    "1454113007750611027": 3620,
+    "1454113007750611027": 3690,
     "1454315281697476688": 1010,
     "1454915272065679360": 1010,
     "1455897976324231189": 2220,
@@ -310,7 +310,7 @@
     "1509323979423219832": 1070,
     "1511262673612832818": 1010,
     "1511477685287649350": 1480,
-    "1512484378050302053": 8914,
+    "1512484378050302053": 8994,
     "1513797315226501239": 1010,
     "1514460204660691086": 1030,
     "1514788182359539712": 1020,
@@ -336,7 +336,7 @@
     "1527700797398454323": 2040,
     "1527778764375986347": 1150,
     "1528667449002561576": 1010,
-    "1529594086703501373": 3420,
+    "1529594086703501373": 3640,
     "1530189503006904491": 1020,
     "1531129475675328630": 1010,
     "1531534028115673128": 1010,
@@ -359,7 +359,7 @@
     "1541955423374934211": 1790,
     "1541984517856698388": 1020,
     "1542297157204320320": 1070,
-    "1542311839210406029": 7290,
+    "1542311839210406029": 7320,
     "1542569230820450501": 1010,
     "1542684497517084755": 1020,
     "1543295848178257930": 2050,
@@ -467,7 +467,7 @@
     "797086420329168946": 1020,
     "810271505942052904": 1090,
     "811584629689024592": 1010,
-    "813492085034319905": 1130,
+    "813492085034319905": 1170,
     "817899527754481674": 2240,
     "830453424013049866": 2350,
     "845261648796188712": 1120,
@@ -1000,9 +1000,9 @@
     "1198980443823947927": {
       "boost_until": "",
       "daily_multiplier": 1,
-      "day": "2026-10-15",
-      "earned_today": 40,
-      "last_reward_at": "2026-10-15T16:13:43.607657+00:00"
+      "day": "2026-12-01",
+      "earned_today": 10,
+      "last_reward_at": "2026-12-01T20:22:49.428879+00:00"
     },
     "1200308053149499452": {
       "boost_until": "",
@@ -1665,9 +1665,9 @@
     "1368674912943866010": {
       "boost_until": "",
       "daily_multiplier": 1,
-      "day": "2026-11-30",
-      "earned_today": 20,
-      "last_reward_at": "2026-11-30T21:19:56.472762+00:00"
+      "day": "2026-12-01",
+      "earned_today": 10,
+      "last_reward_at": "2026-12-01T20:21:24.552707+00:00"
     },
     "1369013147566080062": {
       "boost_until": "",
@@ -1925,8 +1925,8 @@
       "boost_until": "",
       "daily_multiplier": 1,
       "day": "2026-12-01",
-      "earned_today": 30,
-      "last_reward_at": "2026-12-01T20:10:34.130511+00:00"
+      "earned_today": 40,
+      "last_reward_at": "2026-12-01T20:21:52.557686+00:00"
     },
     "1406702126763217109": {
       "boost_until": "",
@@ -4110,762 +4110,6 @@
   },
   "expired_custom_roles": {},
   "transactions": [
-    {
-      "after": 13678,
-      "before": 13668,
-      "delta": 10,
-      "id": "76ded6521b224b37bda96a0bd29944f4",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:44:02.725678+00:00",
-      "user_id": "1403862921678950480"
-    },
-    {
-      "after": 6404,
-      "before": 6394,
-      "delta": 10,
-      "id": "033d2e745f9a419d95f870299c73c9b3",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:44:40.209711+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 1560,
-      "before": 1550,
-      "delta": 10,
-      "id": "3515e964f5d64c1aacb60c6990c422e0",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:45:19.160966+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6264,
-      "before": 6254,
-      "delta": 10,
-      "id": "9986b745a1ab43d5a572cf6c5b77c624",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:46:06.169314+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1570,
-      "before": 1560,
-      "delta": 10,
-      "id": "8408ca5b8bb04b6c98c6fa7cba68753c",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:46:45.179012+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 3290,
-      "before": 3280,
-      "delta": 10,
-      "id": "0321eaab0ceb4dbab63af13af6c9ad58",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:47:34.280369+00:00",
-      "user_id": "767322244975165442"
-    },
-    {
-      "after": 6274,
-      "before": 6264,
-      "delta": 10,
-      "id": "d3250faf1e9f4ccc8e26ab9a93d8c8fd",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:48:03.797557+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 2300,
-      "before": 2290,
-      "delta": 10,
-      "id": "081045c8581b4a96b28b16b9f42a7e74",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:48:15.912754+00:00",
-      "user_id": "1163786666457178172"
-    },
-    {
-      "after": 6284,
-      "before": 6274,
-      "delta": 10,
-      "id": "8f6c4d6bbc524c098da752bdff2e6179",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:49:22.652798+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1580,
-      "before": 1570,
-      "delta": 10,
-      "id": "e308e0a69df14dc7ab818154065fad28",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:50:08.546000+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6294,
-      "before": 6284,
-      "delta": 10,
-      "id": "0b16b7b8c9b944cbb8da52ea69a34c49",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:50:59.888623+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1590,
-      "before": 1580,
-      "delta": 10,
-      "id": "ba23c1ee83b3450eb39fd7b9fe0d1d03",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:51:24.718394+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6304,
-      "before": 6294,
-      "delta": 10,
-      "id": "ba73248d65a94fdf9bba4183fc8a6fcf",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:52:02.765180+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 4230,
-      "before": 4220,
-      "delta": 10,
-      "id": "342b1d689b524fb6a4ea55d11d99133e",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:52:47.854134+00:00",
-      "user_id": "1244372075813273742"
-    },
-    {
-      "after": 6314,
-      "before": 6304,
-      "delta": 10,
-      "id": "bcf5e4407f0542a1bc47648d0ef35e31",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:53:25.121155+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1600,
-      "before": 1590,
-      "delta": 10,
-      "id": "ec441832a94c432f81cde43146c21949",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:53:25.335418+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 1430,
-      "before": 1420,
-      "delta": 10,
-      "id": "2dda6da0d6184d6c84e6dd0fb1d49045",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:53:54.926792+00:00",
-      "user_id": "784420599094312960"
-    },
-    {
-      "after": 4240,
-      "before": 4230,
-      "delta": 10,
-      "id": "876a8f4734e9452b961d0da0fb89c360",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:54:05.879257+00:00",
-      "user_id": "1244372075813273742"
-    },
-    {
-      "after": 3300,
-      "before": 3290,
-      "delta": 10,
-      "id": "db95317abf4e4a7bbd080be485df53cf",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:54:14.836515+00:00",
-      "user_id": "767322244975165442"
-    },
-    {
-      "after": 1310,
-      "before": 1300,
-      "delta": 10,
-      "id": "1b4c90f30b354f20b019e4815579ffb9",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:55:08.388117+00:00",
-      "user_id": "594693657916080128"
-    },
-    {
-      "after": 6324,
-      "before": 6314,
-      "delta": 10,
-      "id": "1947ca6609f743b8a3441d1572e82059",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:55:40.854321+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 4250,
-      "before": 4240,
-      "delta": 10,
-      "id": "ecaf992a570c4aefa6e1aa8841bbd49b",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:56:03.545137+00:00",
-      "user_id": "1244372075813273742"
-    },
-    {
-      "after": 2310,
-      "before": 2300,
-      "delta": 10,
-      "id": "edb62eb00d314dcf8455fae981e576e3",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:56:15.378534+00:00",
-      "user_id": "1163786666457178172"
-    },
-    {
-      "after": 6414,
-      "before": 6404,
-      "delta": 10,
-      "id": "046181e35bae4e8ea871edd47e7be986",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:56:44.127874+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 1610,
-      "before": 1600,
-      "delta": 10,
-      "id": "1da513f5edfe4a00acaea4cbe653988e",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:56:58.094568+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6334,
-      "before": 6324,
-      "delta": 10,
-      "id": "76dc7082cf88454d9611ec57ab998f11",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:57:00.906209+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 13688,
-      "before": 13678,
-      "delta": 10,
-      "id": "f54e6d899d524575892cc22f2ffb5b41",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:57:02.340797+00:00",
-      "user_id": "1403862921678950480"
-    },
-    {
-      "after": 6344,
-      "before": 6334,
-      "delta": 10,
-      "id": "d7121266ffbc44029c03951a3d380036",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:58:07.003277+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1320,
-      "before": 1310,
-      "delta": 10,
-      "id": "db06a92dcd484f48a7c2e1fe7c324a58",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:58:35.755711+00:00",
-      "user_id": "594693657916080128"
-    },
-    {
-      "after": 1620,
-      "before": 1610,
-      "delta": 10,
-      "id": "636cec09513d4d8b8981074ef75efad3",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:58:59.948225+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6424,
-      "before": 6414,
-      "delta": 10,
-      "id": "573dd070c04d423481253dfd3572fe46",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:59:08.033237+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 13698,
-      "before": 13688,
-      "delta": 10,
-      "id": "5864a6c4f060425f9becb900fbac9181",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:59:14.123756+00:00",
-      "user_id": "1403862921678950480"
-    },
-    {
-      "after": 6354,
-      "before": 6344,
-      "delta": 10,
-      "id": "7c92f6cbe7a14c2f801686fb20a83dfd",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:59:43.068380+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1330,
-      "before": 1320,
-      "delta": 10,
-      "id": "3c751e1b91bb4412a11520d5ae50f817",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T12:59:44.950439+00:00",
-      "user_id": "594693657916080128"
-    },
-    {
-      "after": 6434,
-      "before": 6424,
-      "delta": 10,
-      "id": "20fff7bb6e5b4d989142ee09ec5a8585",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:00:11.552981+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 4260,
-      "before": 4250,
-      "delta": 10,
-      "id": "84351bc3a49c4e17aa9e520585769765",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:00:17.928882+00:00",
-      "user_id": "1244372075813273742"
-    },
-    {
-      "after": 1440,
-      "before": 1430,
-      "delta": 10,
-      "id": "a046d4f73673438aa48ffe51ae8e356a",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:00:22.227502+00:00",
-      "user_id": "784420599094312960"
-    },
-    {
-      "after": 13708,
-      "before": 13698,
-      "delta": 10,
-      "id": "4edc8920e34f4bad97d66cd6441b41b9",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:00:27.591908+00:00",
-      "user_id": "1403862921678950480"
-    },
-    {
-      "after": 6364,
-      "before": 6354,
-      "delta": 10,
-      "id": "61381a857e41477bae000a78e3e9e4fd",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:00:49.608726+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1340,
-      "before": 1330,
-      "delta": 10,
-      "id": "483c6908b3634b56a96cceae608feeb3",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:01:03.223752+00:00",
-      "user_id": "594693657916080128"
-    },
-    {
-      "after": 2320,
-      "before": 2310,
-      "delta": 10,
-      "id": "8aecaccbeb4249d3a421cea0a994d4f1",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:02:02.599523+00:00",
-      "user_id": "1163786666457178172"
-    },
-    {
-      "after": 6374,
-      "before": 6364,
-      "delta": 10,
-      "id": "d12aed01a4c443acaada77e6ec86e296",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:02:05.832757+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 6444,
-      "before": 6434,
-      "delta": 10,
-      "id": "12d1215bf26d464c8508102fc6aff042",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:02:15.323696+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 1350,
-      "before": 1340,
-      "delta": 10,
-      "id": "bcb87e04f1684d8a9c8fd2a999f94c59",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:02:30.544858+00:00",
-      "user_id": "594693657916080128"
-    },
-    {
-      "after": 1630,
-      "before": 1620,
-      "delta": 10,
-      "id": "b20f85cb91b241e29b30a0a90ab35587",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:02:30.887621+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6384,
-      "before": 6374,
-      "delta": 10,
-      "id": "effa563ac41a4e51b3f1fe5b022761ab",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:03:25.890419+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 2330,
-      "before": 2320,
-      "delta": 10,
-      "id": "d3d65f71ad3f4da6b9f6ea0e80799905",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:03:42.710279+00:00",
-      "user_id": "1163786666457178172"
-    },
-    {
-      "after": 1640,
-      "before": 1630,
-      "delta": 10,
-      "id": "96d37f0980dd47acae52b2456ff4e4bb",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:03:44.130208+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6454,
-      "before": 6444,
-      "delta": 10,
-      "id": "9e884a09ad5e41739aa22821e45f2bd8",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:03:59.436037+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 6394,
-      "before": 6384,
-      "delta": 10,
-      "id": "11cf5c2e9a1144f887678661a86f2e14",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:04:38.829689+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1450,
-      "before": 1440,
-      "delta": 10,
-      "id": "d2a52182a8a34e33be71b008b72f556f",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:05:20.230499+00:00",
-      "user_id": "784420599094312960"
-    },
-    {
-      "after": 6464,
-      "before": 6454,
-      "delta": 10,
-      "id": "9ae48ce924104da482c2f2f17d8f6e9d",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:05:27.293920+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 1650,
-      "before": 1640,
-      "delta": 10,
-      "id": "d9f60a746da24e40940be8b22d8708de",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:05:47.035544+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 1460,
-      "before": 1450,
-      "delta": 10,
-      "id": "309a15808bda4bb28aff32a0d2babb9e",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:06:28.151862+00:00",
-      "user_id": "784420599094312960"
-    },
-    {
-      "after": 6474,
-      "before": 6464,
-      "delta": 10,
-      "id": "c380062d53d244fb8dceb4ba3e767991",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:06:29.219828+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 6404,
-      "before": 6394,
-      "delta": 10,
-      "id": "c2f24f1173ee48f2b94f8bc0361ce4f8",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:06:43.102353+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1660,
-      "before": 1650,
-      "delta": 10,
-      "id": "6c8b2b3b98e645668e74812f35b6c3a4",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:06:50.037715+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6414,
-      "before": 6404,
-      "delta": 10,
-      "id": "90395c71bce246b8a7d61251eb346b17",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:08:16.982858+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 1470,
-      "before": 1460,
-      "delta": 10,
-      "id": "59d10d06377a4ea3b03770e27e0f9ad6",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:08:24.468040+00:00",
-      "user_id": "784420599094312960"
-    },
-    {
-      "after": 6484,
-      "before": 6474,
-      "delta": 10,
-      "id": "b298c7a1a86d4d00ac1818ee6de10c70",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:08:38.596674+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 1670,
-      "before": 1660,
-      "delta": 10,
-      "id": "a0390bbcbc8a46ed941f88920e2dfbee",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:08:55.207441+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 6424,
-      "before": 6414,
-      "delta": 10,
-      "id": "f9fb8a5b891949adae35eb185e597c97",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:09:51.896907+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 6494,
-      "before": 6484,
-      "delta": 10,
-      "id": "5e53c5865cf94a10b8cd391691bf62b0",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:11:39.557975+00:00",
-      "user_id": "1041696919564595241"
-    },
-    {
-      "after": 17580,
-      "before": 17570,
-      "delta": 10,
-      "id": "be40a50328ac4b75a864f4e2a74f4a0c",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:15:38.869270+00:00",
-      "user_id": "1036557333121212486"
-    },
-    {
-      "after": 17590,
-      "before": 17580,
-      "delta": 10,
-      "id": "3d71703753dd43ad899838017d80a4da",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:18:56.704537+00:00",
-      "user_id": "1036557333121212486"
-    },
-    {
-      "after": 17600,
-      "before": 17590,
-      "delta": 10,
-      "id": "ea21b198cfb548e687e3e914cabfb3c6",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:21:06.961785+00:00",
-      "user_id": "1036557333121212486"
-    },
-    {
-      "after": 17610,
-      "before": 17600,
-      "delta": 10,
-      "id": "669be778a94145e48937455ad48c7abc",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:25:47.561762+00:00",
-      "user_id": "1036557333121212486"
-    },
-    {
-      "after": 2340,
-      "before": 2330,
-      "delta": 10,
-      "id": "e9a3828fb9cc4e5f8027265ebe5586d5",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:28:54.639366+00:00",
-      "user_id": "1163786666457178172"
-    },
-    {
-      "after": 4270,
-      "before": 4260,
-      "delta": 10,
-      "id": "baf9c0ae27a74500a9f3c92bc028a74f",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T13:50:23.667016+00:00",
-      "user_id": "1244372075813273742"
-    },
-    {
-      "after": 3330,
-      "before": 3320,
-      "delta": 10,
-      "id": "59ae67f680084769a8a285e5550391ad",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:25:24.281154+00:00",
-      "user_id": "849562918981992458"
-    },
-    {
-      "after": 23078,
-      "before": 23068,
-      "delta": 10,
-      "id": "d3e70168b6594408b8aeec6b9e9807c6",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:27:46.989622+00:00",
-      "user_id": "191233879175200768"
-    },
-    {
-      "after": 5910,
-      "before": 5900,
-      "delta": 10,
-      "id": "6ca5997f6b8b43d2ac9f3f391d780296",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:28:08.965965+00:00",
-      "user_id": "1542311839210406029"
-    },
-    {
-      "after": 4280,
-      "before": 4270,
-      "delta": 10,
-      "id": "b6009f3fcd57467da3de8abfa8a3c2dc",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:36:28.493472+00:00",
-      "user_id": "1244372075813273742"
-    },
-    {
-      "after": 17620,
-      "before": 17610,
-      "delta": 10,
-      "id": "39e090ba596149d9b2a164b9a95b21d7",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:38:15.133333+00:00",
-      "user_id": "1036557333121212486"
-    },
-    {
-      "after": 1680,
-      "before": 1670,
-      "delta": 10,
-      "id": "b1d3bb5530ca4f809cbec4ea38bc365a",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:38:52.088379+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 2210,
-      "before": 2200,
-      "delta": 10,
-      "id": "5f5369d04ee4464489f129ee60810b47",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:41:04.906035+00:00",
-      "user_id": "1485649466928402486"
-    },
-    {
-      "after": 17630,
-      "before": 17620,
-      "delta": 10,
-      "id": "e038799ac23d42bb8b37f3c08c3bcd81",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:41:31.900026+00:00",
-      "user_id": "1036557333121212486"
-    },
-    {
-      "after": 1690,
-      "before": 1680,
-      "delta": 10,
-      "id": "df10f9d6746d448c83836afa88c454f1",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:42:43.998008+00:00",
-      "user_id": "1529594086703501373"
-    },
-    {
-      "after": 2220,
-      "before": 2210,
-      "delta": 10,
-      "id": "73f407dc621649a0864dce29ad7801a0",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:44:35.714428+00:00",
-      "user_id": "1485649466928402486"
-    },
-    {
-      "after": 6434,
-      "before": 6424,
-      "delta": 10,
-      "id": "49113974d7a64cf3be9e4df5736cddc6",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:44:36.156507+00:00",
-      "user_id": "1512484378050302053"
-    },
-    {
-      "after": 4160,
-      "before": 4150,
-      "delta": 10,
-      "id": "69e9fe2c311e4b478cc017723695ace5",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:52:29.483734+00:00",
-      "user_id": "1475154062298321077"
-    },
-    {
-      "after": 1030,
-      "before": 1020,
-      "delta": 10,
-      "id": "895d1a0e85824cc497600d7e48ed3822",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:52:51.428252+00:00",
-      "user_id": "1517107381115424936"
-    },
-    {
-      "after": 3340,
-      "before": 3330,
-      "delta": 10,
-      "id": "1f4f63c7ba8341b2bd2767ceda004c26",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T14:55:12.547954+00:00",
-      "user_id": "849562918981992458"
-    },
-    {
-      "after": 2350,
-      "before": 2340,
-      "delta": 10,
-      "id": "22b87fa513574081ab022bfd8c8fae67",
-      "source": "award_chat_activity",
-      "timestamp": "2026-11-07T15:00:28.954944+00:00",
-      "user_id": "1163786666457178172"
-    },
     {
       "after": 8940,
       "before": 8930,
@@ -49109,6 +48353,762 @@
       "source": "award_chat_activity",
       "timestamp": "2026-12-01T20:15:54.462136+00:00",
       "user_id": "699980540270608455"
+    },
+    {
+      "after": 4190,
+      "before": 4180,
+      "delta": 10,
+      "id": "fc93f8f373f24fd1aa61c285d3e55d0b",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:11:24.626329+00:00",
+      "user_id": "1244372075813273742"
+    },
+    {
+      "after": 1340,
+      "before": 1330,
+      "delta": 10,
+      "id": "e3810bbc3bcf4354a396f321f6fa0251",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:11:46.858341+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 3230,
+      "before": 3220,
+      "delta": 10,
+      "id": "492ce7f5306b49a3b80825f0acc39d9e",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:11:54.199861+00:00",
+      "user_id": "1454113007750611027"
+    },
+    {
+      "after": 6214,
+      "before": 6204,
+      "delta": 10,
+      "id": "fa62b11fe0c244d5820e93a5586ff494",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:11:57.929672+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 4200,
+      "before": 4190,
+      "delta": 10,
+      "id": "a60f77c144334b12bfe4d6592563b247",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:12:29.046421+00:00",
+      "user_id": "1244372075813273742"
+    },
+    {
+      "after": 1350,
+      "before": 1340,
+      "delta": 10,
+      "id": "e2cce6a012cd42688f167912f0b6f2bc",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:13:03.737454+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 2760,
+      "before": 2750,
+      "delta": 10,
+      "id": "1900fc01d82e4d6a817878329c0004f1",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:13:15.373857+00:00",
+      "user_id": "1332163266524221524"
+    },
+    {
+      "after": 1070,
+      "before": 1060,
+      "delta": 10,
+      "id": "759818ad6cfc4c17864693e87ed5eada",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:13:34.584375+00:00",
+      "user_id": "813492085034319905"
+    },
+    {
+      "after": 4210,
+      "before": 4200,
+      "delta": 10,
+      "id": "65b41c84fbe648fd921f11d80101efad",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:13:37.214068+00:00",
+      "user_id": "1244372075813273742"
+    },
+    {
+      "after": 6224,
+      "before": 6214,
+      "delta": 10,
+      "id": "f9f28a83b9c745d3a913e6acf8e65eb1",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:13:44.867507+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 3240,
+      "before": 3230,
+      "delta": 10,
+      "id": "8ef17251cc1845de9b1437ee77d86dbe",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:14:22.111794+00:00",
+      "user_id": "1454113007750611027"
+    },
+    {
+      "after": 1080,
+      "before": 1070,
+      "delta": 10,
+      "id": "2d1b710784df410d9f1ad2c2e4693dfa",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:14:34.724332+00:00",
+      "user_id": "813492085034319905"
+    },
+    {
+      "after": 1360,
+      "before": 1350,
+      "delta": 10,
+      "id": "b834571a7e1f4d638872b45a33ad0746",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:14:36.151979+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6234,
+      "before": 6224,
+      "delta": 10,
+      "id": "07027f91cda84ac4923960c2abcfa775",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:14:45.696820+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 2770,
+      "before": 2760,
+      "delta": 10,
+      "id": "89156fd952714fcc87a3493eb23512b3",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:14:51.327163+00:00",
+      "user_id": "1332163266524221524"
+    },
+    {
+      "after": 5880,
+      "before": 5870,
+      "delta": 10,
+      "id": "83b52c568f464848a2e43f4935609c86",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:15:16.018491+00:00",
+      "user_id": "1542311839210406029"
+    },
+    {
+      "after": 3250,
+      "before": 3240,
+      "delta": 10,
+      "id": "027261a4acd44818a6da54a0ff5bb7c6",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:15:24.896294+00:00",
+      "user_id": "1454113007750611027"
+    },
+    {
+      "after": 1370,
+      "before": 1360,
+      "delta": 10,
+      "id": "4e18417666224991beabdb4755f475ec",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:15:37.737557+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6244,
+      "before": 6234,
+      "delta": 10,
+      "id": "bb0e19baea2d4237878e07fd77efc3a0",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:15:48.635064+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 3260,
+      "before": 3250,
+      "delta": 10,
+      "id": "8f2d10d3995d42b290231712ceaed86f",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:16:45.581727+00:00",
+      "user_id": "1454113007750611027"
+    },
+    {
+      "after": 5890,
+      "before": 5880,
+      "delta": 10,
+      "id": "ebd94528295a4ccfa5d53548d1e78829",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:17:01.696754+00:00",
+      "user_id": "1542311839210406029"
+    },
+    {
+      "after": 1380,
+      "before": 1370,
+      "delta": 10,
+      "id": "1382bf1292aa481dbc51bc3f8ae09d90",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:17:20.653532+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 3160,
+      "before": 3150,
+      "delta": 10,
+      "id": "be6cf45ce2aa4f6bae04ec6991282301",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:17:41.224335+00:00",
+      "user_id": "1280925475677536276"
+    },
+    {
+      "after": 1090,
+      "before": 1080,
+      "delta": 10,
+      "id": "5cc50dff67be40b4a1384d019c77fc01",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:17:47.014543+00:00",
+      "user_id": "813492085034319905"
+    },
+    {
+      "after": 5900,
+      "before": 5890,
+      "delta": 10,
+      "id": "29986501c35146b4b444dd11a70daaee",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:18:06.071373+00:00",
+      "user_id": "1542311839210406029"
+    },
+    {
+      "after": 6254,
+      "before": 6244,
+      "delta": 10,
+      "id": "4e19e8b95580400391747ad3be2918f4",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:18:53.232630+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 1100,
+      "before": 1090,
+      "delta": 10,
+      "id": "1e0c823f7e8b4dd8846ea10caa78c235",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:19:08.286363+00:00",
+      "user_id": "813492085034319905"
+    },
+    {
+      "after": 3270,
+      "before": 3260,
+      "delta": 10,
+      "id": "c41f2dfcd19f48cda0f8c08816d224b1",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:19:29.164677+00:00",
+      "user_id": "1454113007750611027"
+    },
+    {
+      "after": 1390,
+      "before": 1380,
+      "delta": 10,
+      "id": "3c801e09ae2e442fb0349d7d0fe793a5",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:19:56.004167+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6264,
+      "before": 6254,
+      "delta": 10,
+      "id": "bbc8dd86f3b04b98980f871408204854",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:20:21.747013+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 3280,
+      "before": 3270,
+      "delta": 10,
+      "id": "af81fe2e70654ad5afabefb1254ac470",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:20:36.983017+00:00",
+      "user_id": "1454113007750611027"
+    },
+    {
+      "after": 1400,
+      "before": 1390,
+      "delta": 10,
+      "id": "f4c51b271d994b4cb54c9f63be4289a1",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:21:15.517592+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6274,
+      "before": 6264,
+      "delta": 10,
+      "id": "cc2366cfd2d54398929be1192572a939",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:21:26.772794+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 3290,
+      "before": 3280,
+      "delta": 10,
+      "id": "27297dbb558c403f9397d8558cdd6042",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:21:50.218009+00:00",
+      "user_id": "1454113007750611027"
+    },
+    {
+      "after": 1410,
+      "before": 1400,
+      "delta": 10,
+      "id": "1645c59555c74748aed5277caf66fe82",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:22:17.150323+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 3170,
+      "before": 3160,
+      "delta": 10,
+      "id": "31d65e6447cb4671a8ce3b3cb69c0bbb",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:22:38.955568+00:00",
+      "user_id": "1280925475677536276"
+    },
+    {
+      "after": 6284,
+      "before": 6274,
+      "delta": 10,
+      "id": "1ec92e63c29b4f8680454b6145a886da",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:23:15.129607+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 3180,
+      "before": 3170,
+      "delta": 10,
+      "id": "efa7b37dd3c74c089d7b0b9be58c1abc",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:23:49.725232+00:00",
+      "user_id": "1280925475677536276"
+    },
+    {
+      "after": 4220,
+      "before": 4210,
+      "delta": 10,
+      "id": "581cbeebe24747958bcf3d52a4232f71",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:24:00.953352+00:00",
+      "user_id": "1244372075813273742"
+    },
+    {
+      "after": 1420,
+      "before": 1410,
+      "delta": 10,
+      "id": "2fb774c7bc4a4940bb8cd7d9cae10bfd",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:24:12.856985+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6294,
+      "before": 6284,
+      "delta": 10,
+      "id": "5f15654e026b44ed809bba6eb30bfbb9",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:24:45.461041+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 17510,
+      "before": 17500,
+      "delta": 10,
+      "id": "1773cd6f214b4f77b509184ad530cf60",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:25:04.859722+00:00",
+      "user_id": "1036557333121212486"
+    },
+    {
+      "after": 1430,
+      "before": 1420,
+      "delta": 10,
+      "id": "bcfcee584c6840bd998d2b63c9c6dea4",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:25:40.428769+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6304,
+      "before": 6294,
+      "delta": 10,
+      "id": "a8a02a82a1ad4980b84ae6ecf680c37c",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:26:09.296317+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 17520,
+      "before": 17510,
+      "delta": 10,
+      "id": "cbc0457d6d114a0693e24b0aac923463",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:26:14.642455+00:00",
+      "user_id": "1036557333121212486"
+    },
+    {
+      "after": 1440,
+      "before": 1430,
+      "delta": 10,
+      "id": "bac7e720551b4aabb7532023bda0955a",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:27:06.625680+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 17530,
+      "before": 17520,
+      "delta": 10,
+      "id": "3a744558f57e42f6bca1a37769ab9905",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:27:15.001862+00:00",
+      "user_id": "1036557333121212486"
+    },
+    {
+      "after": 6314,
+      "before": 6304,
+      "delta": 10,
+      "id": "08629e66ed2f44d5a627ac90408f9ea6",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:27:18.915792+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 1450,
+      "before": 1440,
+      "delta": 10,
+      "id": "5b0202b3931c45d7a1e92646caa6dbf6",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:28:07.628424+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 17540,
+      "before": 17530,
+      "delta": 10,
+      "id": "c156751bce98485f9bba61281deda65f",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:28:18.783346+00:00",
+      "user_id": "1036557333121212486"
+    },
+    {
+      "after": 6324,
+      "before": 6314,
+      "delta": 10,
+      "id": "d3baf25b3e7343058ab32cc65d5cfa55",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:28:21.058811+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 17550,
+      "before": 17540,
+      "delta": 10,
+      "id": "89ba4bdb184f4ae7874fe64198d8ba9b",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:29:25.288705+00:00",
+      "user_id": "1036557333121212486"
+    },
+    {
+      "after": 6334,
+      "before": 6324,
+      "delta": 10,
+      "id": "303d49ea874f49e590b7f4f7cc04a6fe",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:29:39.083180+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 1460,
+      "before": 1450,
+      "delta": 10,
+      "id": "135d5b678a3e41658752866556448662",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:29:53.854024+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 17560,
+      "before": 17550,
+      "delta": 10,
+      "id": "b56f40e7dd954269b71ebadbaf901921",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:30:47.101409+00:00",
+      "user_id": "1036557333121212486"
+    },
+    {
+      "after": 1470,
+      "before": 1460,
+      "delta": 10,
+      "id": "a966887ed090473497ae233dfa4fb066",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:30:56.426207+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6184,
+      "before": 6174,
+      "delta": 10,
+      "id": "6ca404079e504669b6e06b0fae6dc284",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:31:24.299747+00:00",
+      "user_id": "1512484378050302053"
+    },
+    {
+      "after": 6344,
+      "before": 6334,
+      "delta": 10,
+      "id": "78204e3f309a4e9e9a109e2ece881ae7",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:32:03.056919+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 2780,
+      "before": 2770,
+      "delta": 10,
+      "id": "0cfbd1b4f31647e6ad77c18d81525997",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:32:13.143675+00:00",
+      "user_id": "1332163266524221524"
+    },
+    {
+      "after": 1480,
+      "before": 1470,
+      "delta": 10,
+      "id": "69132e58a38241c9aed27557564037bf",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:32:25.363363+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 17570,
+      "before": 17560,
+      "delta": 10,
+      "id": "398fa73a9d954ec491bb3c384fc11ce7",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:32:30.583742+00:00",
+      "user_id": "1036557333121212486"
+    },
+    {
+      "after": 6194,
+      "before": 6184,
+      "delta": 10,
+      "id": "1fe412128d6e4a7a8156005fc1c6b79b",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:34:04.305577+00:00",
+      "user_id": "1512484378050302053"
+    },
+    {
+      "after": 1490,
+      "before": 1480,
+      "delta": 10,
+      "id": "4ab801c0bf084e8896ea13e2a62a7f16",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:34:21.949068+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 2790,
+      "before": 2780,
+      "delta": 10,
+      "id": "4fd001482dbf44e6a9be3d50c5f643cb",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:34:37.211454+00:00",
+      "user_id": "1332163266524221524"
+    },
+    {
+      "after": 6204,
+      "before": 6194,
+      "delta": 10,
+      "id": "e7f6df491d93444a8b6a7c6e142b8562",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:35:05.333078+00:00",
+      "user_id": "1512484378050302053"
+    },
+    {
+      "after": 1500,
+      "before": 1490,
+      "delta": 10,
+      "id": "7e762d3fae2f4361a59a3da127cf05f8",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:36:22.502227+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6354,
+      "before": 6344,
+      "delta": 10,
+      "id": "a5aa628309a14531aa5d4f6a6d9037b9",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:36:39.612192+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 6214,
+      "before": 6204,
+      "delta": 10,
+      "id": "0bd6c8c575374facadff819b2b3c6b8f",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:36:53.059294+00:00",
+      "user_id": "1512484378050302053"
+    },
+    {
+      "after": 1510,
+      "before": 1500,
+      "delta": 10,
+      "id": "161b57e15668410790519d8d6958f76d",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:37:45.019538+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6364,
+      "before": 6354,
+      "delta": 10,
+      "id": "c6ec14c39dc041c286c209e5aaa0b8ad",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:37:49.800866+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 6224,
+      "before": 6214,
+      "delta": 10,
+      "id": "cb8b74570ee94a419dfe5082e7f82ce4",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:38:35.900656+00:00",
+      "user_id": "1512484378050302053"
+    },
+    {
+      "after": 1520,
+      "before": 1510,
+      "delta": 10,
+      "id": "dd763a48520a4e25a662fdd1666cee87",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:39:16.013598+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6374,
+      "before": 6364,
+      "delta": 10,
+      "id": "a36759cec0b949fe850d1718f395f997",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:39:23.360488+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 6234,
+      "before": 6224,
+      "delta": 10,
+      "id": "fd4421d44f164dd19b46ba9af0df904a",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:40:04.335178+00:00",
+      "user_id": "1512484378050302053"
+    },
+    {
+      "after": 1530,
+      "before": 1520,
+      "delta": 10,
+      "id": "f8d6416f13804ce584a2d8271443a3a0",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:41:04.052227+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6384,
+      "before": 6374,
+      "delta": 10,
+      "id": "8a46581e84e647f098fb03ec3ebd4eba",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:41:08.685620+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 6244,
+      "before": 6234,
+      "delta": 10,
+      "id": "2ee86474f3f144fd829df6580891c537",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:41:34.902850+00:00",
+      "user_id": "1512484378050302053"
+    },
+    {
+      "after": 1540,
+      "before": 1530,
+      "delta": 10,
+      "id": "526efd12550f4d86bc889f9a62400783",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:42:09.467598+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 6394,
+      "before": 6384,
+      "delta": 10,
+      "id": "20688654c93b464aafe8b6efc6480e61",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:42:31.210134+00:00",
+      "user_id": "1041696919564595241"
+    },
+    {
+      "after": 6254,
+      "before": 6244,
+      "delta": 10,
+      "id": "30cac0e96b664f0388eaa169fc93e91a",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:43:24.729845+00:00",
+      "user_id": "1512484378050302053"
+    },
+    {
+      "after": 1550,
+      "before": 1540,
+      "delta": 10,
+      "id": "cb71658c69544a04a08d88815a045586",
+      "source": "award_chat_activity",
+      "timestamp": "2026-11-07T12:43:54.008638+00:00",
+      "user_id": "1529594086703501373"
+    },
+    {
+      "after": 8926,
+      "before": 8916,
+      "delta": 10,
+      "id": "d839de8b32894b6abb6f01eb734c6908",
+      "source": "award_chat_activity",
+      "timestamp": "2026-12-01T20:21:24.552813+00:00",
+      "user_id": "1368674912943866010"
+    },
+    {
+      "after": 15008,
+      "before": 14998,
+      "delta": 10,
+      "id": "902583b1381049a6ad457ab37aecae33",
+      "source": "award_chat_activity",
+      "timestamp": "2026-12-01T20:21:52.557815+00:00",
+      "user_id": "1403862921678950480"
+    },
+    {
+      "after": 1080,
+      "before": 1070,
+      "delta": 10,
+      "id": "b3a36d5929fe46348d8f6d5dc9f34971",
+      "source": "award_chat_activity",
+      "timestamp": "2026-12-01T20:22:49.428990+00:00",
+      "user_id": "1198980443823947927"
     }
   ]
 }
