@@ -1990,7 +1990,10 @@ async def register_pending_review_update_views():
                 message_id=request['approval_message_id'],
             )
         except Exception:
-            pass
+            logging.exception(
+                "Could not register persistent review-update view for request %s",
+                request.get("id"),
+            )
 
 # ============================================================
 # /transferreviews
