@@ -26,8 +26,14 @@ from discord import app_commands
 import uwuify
 from discord.ext import tasks
 
-# Keep the terminal quiet; the only intentional terminal output is "Bot is alive".
-logging.disable(logging.CRITICAL)
+# Keep useful diagnostics in Railway logs without flooding them with Discord HTTP chatter.
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
+logging.getLogger("discord").setLevel(logging.WARNING)
+logger = logging.getLogger("john_the_bot")
 
 # =========================
 # CONFIG
@@ -1329,7 +1335,7 @@ async def on_message(message: discord.Message):
                 )
                 await delete_original_message(message)
             except Exception:
-                pass
+                logging.exception("Safechat relay failed for message %s", message.id)
             return
 
         # HOODIFY takes precedence over UWUIFY when a user is active in both modes.
@@ -1352,7 +1358,7 @@ async def on_message(message: discord.Message):
             except HoodMessageBlocked:
                 pass
             except Exception:
-                pass
+                logging.exception("Hoodify relay failed for message %s", message.id)
             return
 
         if message.author.id in uwu_target_ids and has_transformable_content:
@@ -1374,7 +1380,7 @@ async def on_message(message: discord.Message):
             except UwuMessageBlocked:
                 pass
             except Exception:
-                pass
+                logging.exception("Uwuify relay failed for message %s", message.id)
             return
 
 
@@ -3874,7 +3880,7 @@ async def get_source_members_for_role_check(
     try:
         await ensure_guild_members_loaded(guild)
     except Exception:
-        pass
+        logging.exception("Could not fully load legacy guild members before role/kick sync")
 
     cached_members = [
         member for member in guild.members
@@ -4862,7 +4868,7 @@ async def on_ready():
         try:
             await sync_staff_strikes_from_github()
         except Exception:
-            pass
+            logging.exception("Staff strike GitHub synchronization failed during startup")
 
     startup_expired = prune_expired_staff_strikes()
     if startup_expired:
