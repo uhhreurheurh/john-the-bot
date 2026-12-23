@@ -1196,6 +1196,23 @@ async def on_message(message: discord.Message):
     Prefix command messages are intentionally kept instead of being deleted.
     Only normal messages from active UWU targets are replaced/deleted.
     """
+    # Remove all messages from the specified bot in configured tag servers.
+    # This check must run before the normal bot-message early return below.
+    if (
+        message.guild is not None
+        and message.guild.id in tag_servers
+        and message.author.id == 1079456745971261591
+    ):
+        try:
+            await message.delete()
+        except (discord.Forbidden, discord.NotFound, discord.HTTPException) as error:
+            print(
+                f"Tag-server bot-message deletion failed in guild "
+                f"{message.guild.id}, channel {message.channel.id}, "
+                f"message {message.id}: {type(error).__name__}: {error}"
+            )
+        return
+
     proxy_message = is_proxy_bot_message(message)
 
     # Ignore normal bot/webhook messages, but allow configured proxy-bot output
