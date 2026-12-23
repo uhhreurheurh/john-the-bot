@@ -4904,9 +4904,7 @@ async def cleanup_existing_tag_bot_messages() -> dict[str, int]:
                     if old_message.author.id != target_bot_id:
                         continue
                     try:
-                        await old_message.delete(
-                            reason="Remove historical messages from configured tag-server bot"
-                        )
+                        await old_message.delete()
                         channel_deleted += 1
                     except discord.NotFound:
                         continue
