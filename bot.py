@@ -858,7 +858,6 @@ async def on_guild_join(guild: discord.Guild):
         print(f"Sidekick slash command sync failed after joining server: {type(error).__name__}: {error}")
 
 
-tag_bot_history_cleanup_started = False
 
 commands_synced = False
 sidekick_settings_synced = False
@@ -3032,7 +3031,7 @@ async def jelp_command(interaction: discord.Interaction):
     description="Delete historical messages from the configured tag-server bot.",
 )
 async def clean_tag_bot_messages_command(interaction: discord.Interaction):
-    """Manually rescan configured tag servers and remove old messages from the target bot."""
+    """Rescan configured tag servers and report progress while removing old messages."""
     guild = interaction.guild
     member = interaction.user
     allowed_role_ids = {
@@ -3057,15 +3056,59 @@ async def clean_tag_bot_messages_command(interaction: discord.Interaction):
         )
         return
 
-    await interaction.response.defer(ephemeral=True, thinking=True)
-    result = await cleanup_existing_tag_bot_messages()
-    await interaction.followup.send(
-        "Tag-server message cleanup finished.\n"
-        f"Deleted **{result['deleted']}** message(s) from bot `1079456745971261591`.\n"
-        f"Scanned **{result['scanned']}** channel(s); skipped **{result['skipped']}**; "
-        f"encountered **{result['errors']}** error(s); unavailable servers: **{result['unavailable_guilds']}**.",
+    # Acknowledge immediately instead of leaving Discord's thinking indicator up
+    # for the full history scan.
+    await interaction.response.send_message(
+        "Starting the historical message scan. This message will update with progress.",
         ephemeral=True,
     )
+
+    async def update_status(content: str) -> None:
+        try:
+            await interaction.edit_original_response(content=content)
+        except (discord.NotFound, discord.HTTPException) as error:
+            print(
+                "Tag-message cleanup status update failed: "
+                f"{type(error).__name__}: {error}"
+            )
+
+    async def report_progress(stats: dict[str, int]) -> None:
+        current = ""
+        if stats.get("guild_id") and stats.get("channel_id"):
+            current = (
+                f"\nCurrently scanning server `{stats['guild_id']}`, "
+                f"channel `{stats['channel_id']}`."
+            )
+        await update_status(
+            "Tag-server message cleanup is running.\n"
+            f"Deleted **{stats['deleted']}** message(s); scanned "
+            f"**{stats['messages_scanned']}** message(s) across "
+            f"**{stats['scanned']}** channel(s)."
+            f"{current}"
+        )
+
+    try:
+        result = await cleanup_existing_tag_bot_messages(
+            progress_callback=report_progress
+        )
+        await update_status(
+            "✅ Tag-server message cleanup finished.\n"
+            f"Deleted **{result['deleted']}** message(s) from bot "
+            "`1079456745971261591`.\n"
+            f"Scanned **{result['messages_scanned']}** message(s) across "
+            f"**{result['scanned']}** channel(s); skipped **{result['skipped']}**; "
+            f"errors: **{result['errors']}**; unavailable servers: "
+            f"**{result['unavailable_guilds']}**."
+        )
+    except Exception as error:
+        print(
+            "Tag-message history cleanup command failed: "
+            f"{type(error).__name__}: {error}"
+        )
+        await update_status(
+            "❌ The message-history scan stopped unexpectedly. "
+            "The error was logged on Railway; new messages are still removed automatically."
+        )
 
 
 @tree.command(
@@ -4862,7 +4905,7 @@ async def on_connect():
     await sync_application_commands()
 
 
-async def cleanup_existing_tag_bot_messages() -> dict[str, int]:
+async def cleanup_existing_tag_bot_messages(progress_callback=None) -> dict[str, int]:
     """Delete historical messages from the configured bot in configured tag servers."""
     target_bot_id = 1079456745971261591
     total_deleted = 0
@@ -4870,12 +4913,43 @@ async def cleanup_existing_tag_bot_messages() -> dict[str, int]:
     channels_skipped = 0
     errors = 0
     unavailable_guilds = 0
+    messages_scanned = 0
+    last_progress_at = time.monotonic()
+
+    async def report_progress(guild_id=None, channel_id=None, force=False):
+        nonlocal last_progress_at
+        if progress_callback is None:
+            return
+
+        now = time.monotonic()
+        if not force and now - last_progress_at < 8:
+            return
+        last_progress_at = now
+
+        try:
+            await progress_callback({
+                "deleted": total_deleted,
+                "scanned": channels_scanned,
+                "skipped": channels_skipped,
+                "errors": errors,
+                "unavailable_guilds": unavailable_guilds,
+                "messages_scanned": messages_scanned,
+                "guild_id": guild_id,
+                "channel_id": channel_id,
+            })
+        except Exception as error:
+            # A failed progress edit must not interrupt the cleanup itself.
+            print(
+                "Tag-message cleanup progress callback failed: "
+                f"{type(error).__name__}: {error}"
+            )
 
     for guild_id in tag_servers:
         guild = bot.get_guild(guild_id)
         if guild is None:
             unavailable_guilds += 1
             print(f"Tag-message history cleanup skipped: guild {guild_id} is unavailable.")
+            await report_progress(guild_id=guild_id)
             continue
 
         # Include regular text channels and currently active threads.
@@ -4888,6 +4962,7 @@ async def cleanup_existing_tag_bot_messages() -> dict[str, int]:
                     f"Tag-message history cleanup skipped channel {channel.id} "
                     f"in guild {guild.id}: missing View Channel or Read Message History."
                 )
+                await report_progress(guild_id=guild.id, channel_id=channel.id)
                 continue
             if not permissions.manage_messages:
                 channels_skipped += 1
@@ -4895,26 +4970,31 @@ async def cleanup_existing_tag_bot_messages() -> dict[str, int]:
                     f"Tag-message history cleanup cannot delete in channel {channel.id} "
                     f"of guild {guild.id}: missing Manage Messages."
                 )
+                await report_progress(guild_id=guild.id, channel_id=channel.id)
                 continue
 
             channels_scanned += 1
             channel_deleted = 0
             try:
                 async for old_message in channel.history(limit=None, oldest_first=True):
-                    if old_message.author.id != target_bot_id:
-                        continue
-                    try:
-                        await old_message.delete()
-                        channel_deleted += 1
-                    except discord.NotFound:
-                        continue
-                    except (discord.Forbidden, discord.HTTPException) as error:
-                        errors += 1
-                        print(
-                            f"Tag-message history deletion failed in guild {guild.id}, "
-                            f"channel {channel.id}, message {old_message.id}: "
-                            f"{type(error).__name__}: {error}"
-                        )
+                    messages_scanned += 1
+                    if old_message.author.id == target_bot_id:
+                        try:
+                            await old_message.delete()
+                            channel_deleted += 1
+                            total_deleted += 1
+                        except discord.NotFound:
+                            pass
+                        except (discord.Forbidden, discord.HTTPException) as error:
+                            errors += 1
+                            print(
+                                f"Tag-message history deletion failed in guild {guild.id}, "
+                                f"channel {channel.id}, message {old_message.id}: "
+                                f"{type(error).__name__}: {error}"
+                            )
+
+                    if messages_scanned % 100 == 0:
+                        await report_progress(guild_id=guild.id, channel_id=channel.id)
             except (discord.Forbidden, discord.HTTPException) as error:
                 errors += 1
                 print(
@@ -4922,20 +5002,22 @@ async def cleanup_existing_tag_bot_messages() -> dict[str, int]:
                     f"channel {channel.id}: {type(error).__name__}: {error}"
                 )
 
-            total_deleted += channel_deleted
             if channel_deleted:
                 print(
                     f"Tag-message history cleanup deleted {channel_deleted} "
                     f"message(s) in guild {guild.id}, channel {channel.id}."
                 )
+            await report_progress(guild_id=guild.id, channel_id=channel.id)
 
     print(f"Tag-message history cleanup finished; deleted {total_deleted} message(s).")
+    await report_progress(force=True)
     return {
         "deleted": total_deleted,
         "scanned": channels_scanned,
         "skipped": channels_skipped,
         "errors": errors,
         "unavailable_guilds": unavailable_guilds,
+        "messages_scanned": messages_scanned,
     }
 
 
@@ -4943,12 +5025,6 @@ async def cleanup_existing_tag_bot_messages() -> dict[str, int]:
 async def on_ready():
     global commands_synced, terminal_status_printed, review_db_restore_checked, staff_strike_expiry_task
     global legacy_role_sync_initial_scan_started, SIDEKICK_ENABLED
-    global tag_bot_history_cleanup_started
-
-    if not tag_bot_history_cleanup_started:
-        tag_bot_history_cleanup_started = True
-        asyncio.create_task(cleanup_existing_tag_bot_messages())
-
     await restore_kevin_bucks_on_startup()
 
     if not sidekick_settings_synced:
