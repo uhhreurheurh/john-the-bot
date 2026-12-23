@@ -2114,7 +2114,7 @@ async def on_message(message: discord.Message):
                     ("Slots", "`,slots <bet>` — Play Slots with Kevin Bucks\nOnly the person who started the game can use its buttons."),
                      ("Coin Flip Battle", "`,coinflipbattle @user <bet>` — Challenge another player\nThe challenged player must accept; the coin decides the winner."),
                     ("Reviews", "`,review @user` — Leave a review\n`,updatereview @user` — Request a review update\n`,reviews @user` — View reviews\n`,deletereview ID` — Delete a review\n`,leaderboard` — View the review leaderboard\n`,reviewblacklist add/remove/status @user` — Manage the review blacklist"),
-                    ("Staff & Management", "`,strike @user <7-40d> <reason>` — Issue a staff strike\n`,removestrike @user <number>` — Remove a staff strike\n`,safechatban @user` — Staff: ban a user from SafeChat\n`,safechatunban @user` — Staff: unban a user from SafeChat\n\n`,textify blacklist/unblacklist/status @user` — Manage the Textify blacklist\n`,textify ban/unban @user` — Ban/unban UWUIFY + HOODIFY\n`,blacklist add/remove/status @user` — Manage the second-role blacklist\n`,savedb` — Save the review database"),
+                    ("Staff & Management", "`,strike @user <7-40d> <reason>` — Issue a staff strike\n`,removestrike @user <number>` — Remove a staff strike\n`,safechatban @user` — Staff: ban a user from SafeChat\n`,safechatunban @user` — Staff: unban a user from SafeChat\n\n`,textify blacklist/unblacklist/status @user` — Manage the Textify blacklist\n`,textify ban/unban @user` — Ban/unban UWUIFY + HOODIFY\n`,blacklist add/remove/status @user` — Manage the second-role blacklist\n`,savedb` — Save the review database\n`/cleantagmessages` — Staff: clean old messages from the configured tag-server bot"),
                     ("Custom Roles", ",cr create <name> — Create without a color\n,cr create <color> <name> — Create with a color (hex with/without # or color name)\nExamples: ,cr create My Role\n,cr create red My Role\n,cr create #FF00FF My Role\n,cr color <color> [second-color] — Change its color (e.g. d4b3c3 bdb4bb or dark blue)\n,cr random — Random color\n,cr rename <name> — Rename it\n,cr icon <https-url> — Set its icon\n,cr share <username or user ID> — Share with up to 3 other members\n,cr share — List who can use it\n,cr unshare <username or user ID> — Revoke access\n,cr share remove @role — Leave a shared role\n,cr remove — Delete it\nAlias for ,custom role."),
                 ]
 
@@ -2990,7 +2990,7 @@ class SlashJelpView(discord.ui.View):
             ("SafeChat", "`/safechat` — Toggle SafeChat for yourself\nSafeChat relays your messages through a temporary webhook and replaces the original message."),
             ("UWUIFY & HOODIFY", "`/uwuify @user` — Enable UWUIFY\n`/unuwuify @user` — Disable UWUIFY\n`/uwucount` — Show active UWUIFY count\n\n`/hoodify @user` — Enable HOODIFY\n`/unhoodify @user` — Disable HOODIFY\n`/hoodcount` — Show active HOODIFY count"),
             ("Reviews", "`/review @user` — Leave a review\n`/updatereview @user` — Request a review update\n`/reviews @user` — View reviews\n`/deletereview ID` — Delete a review\n`/leaderboard` — View the review leaderboard"),
-            ("Management", "`/safechat` — Toggle SafeChat for yourself\n`/safechatban @user` — Staff: ban a user from SafeChat\n`/safechatunban @user` — Staff: unban a user from SafeChat\n`/textify blacklist/unblacklist/status @user` — Manage Textify\n`/textify ban/unban @user` — Ban/unban UWUIFY + HOODIFY\n`/blacklist add/remove/status @user` — Manage the second-role blacklist\n`/savedb` — Save the review database"),
+            ("Management", "`/safechat` — Toggle SafeChat for yourself\n`/safechatban @user` — Staff: ban a user from SafeChat\n`/safechatunban @user` — Staff: unban a user from SafeChat\n`/textify blacklist/unblacklist/status @user` — Manage Textify\n`/textify ban/unban @user` — Ban/unban UWUIFY + HOODIFY\n`/blacklist add/remove/status @user` — Manage the second-role blacklist\n`/savedb` — Save the review database\n`/cleantagmessages` — Staff: clean old messages from the configured tag-server bot"),
             ("Custom Roles", "/custom role create <name> <color> [second_color] — Create your role\n/custom role color <color> [second_color] — Change its color\n/custom role random — Random color\n/custom role rename <name> — Rename it\n/custom role icon <url> — Set its icon\n/custom role share [target] — Share by exact username, display name, or numeric user ID; leave blank to list shares\n/custom role unshare <target> — Revoke access using a username or user ID\n/custom role remove — Delete it"),
         ]
     def update_buttons(self):
@@ -3027,6 +3027,45 @@ async def jelp_command(interaction: discord.Interaction):
     )
 
 
+@tree.command(
+    name="cleantagmessages",
+    description="Delete historical messages from the configured tag-server bot.",
+)
+async def clean_tag_bot_messages_command(interaction: discord.Interaction):
+    """Manually rescan configured tag servers and remove old messages from the target bot."""
+    guild = interaction.guild
+    member = interaction.user
+    allowed_role_ids = {
+        1560399751533428827,  # Co Owner
+        1560399766527934535,  # Director
+        1560399769359229029,  # Staff Manager
+    }
+    member_role_ids = {role.id for role in getattr(member, "roles", ())}
+    is_server_owner = guild is not None and guild.owner_id == member.id
+    is_admin = bool(getattr(getattr(member, "guild_permissions", None), "administrator", False))
+
+    if interaction.guild_id != MAIN_SERVER:
+        await interaction.response.send_message(
+            "This command can only be used in the new main server.",
+            ephemeral=True,
+        )
+        return
+    if not (is_server_owner or is_admin or (member_role_ids & allowed_role_ids)):
+        await interaction.response.send_message(
+            "You do not have permission to clean message history across the tag servers.",
+            ephemeral=True,
+        )
+        return
+
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    result = await cleanup_existing_tag_bot_messages()
+    await interaction.followup.send(
+        "Tag-server message cleanup finished.\n"
+        f"Deleted **{result['deleted']}** message(s) from bot `1079456745971261591`.\n"
+        f"Scanned **{result['scanned']}** channel(s); skipped **{result['skipped']}**; "
+        f"encountered **{result['errors']}** error(s); unavailable servers: **{result['unavailable_guilds']}**.",
+        ephemeral=True,
+    )
 
 
 @tree.command(
@@ -4787,7 +4826,7 @@ async def sync_application_commands() -> bool:
             required_commands = {
                 "uwuify", "blackjack", "balance", "daily", "shop", "buy",
                 "inventory", "unuwuify", "uwucount", "hoodify", "unhoodify",
-                "hoodcount", "slots", "murder",
+                "hoodcount", "slots", "murder", "cleantagmessages",
             }
 
             if required_commands.issubset(synced_names):
@@ -4823,14 +4862,19 @@ async def on_connect():
     await sync_application_commands()
 
 
-async def cleanup_existing_tag_bot_messages():
+async def cleanup_existing_tag_bot_messages() -> dict[str, int]:
     """Delete historical messages from the configured bot in configured tag servers."""
     target_bot_id = 1079456745971261591
     total_deleted = 0
+    channels_scanned = 0
+    channels_skipped = 0
+    errors = 0
+    unavailable_guilds = 0
 
     for guild_id in tag_servers:
         guild = bot.get_guild(guild_id)
         if guild is None:
+            unavailable_guilds += 1
             print(f"Tag-message history cleanup skipped: guild {guild_id} is unavailable.")
             continue
 
@@ -4839,18 +4883,21 @@ async def cleanup_existing_tag_bot_messages():
         for channel in channels:
             permissions = channel.permissions_for(guild.me) if guild.me else None
             if permissions is None or not permissions.view_channel or not permissions.read_message_history:
+                channels_skipped += 1
                 print(
                     f"Tag-message history cleanup skipped channel {channel.id} "
                     f"in guild {guild.id}: missing View Channel or Read Message History."
                 )
                 continue
             if not permissions.manage_messages:
+                channels_skipped += 1
                 print(
                     f"Tag-message history cleanup cannot delete in channel {channel.id} "
                     f"of guild {guild.id}: missing Manage Messages."
                 )
                 continue
 
+            channels_scanned += 1
             channel_deleted = 0
             try:
                 async for old_message in channel.history(limit=None, oldest_first=True):
@@ -4864,12 +4911,14 @@ async def cleanup_existing_tag_bot_messages():
                     except discord.NotFound:
                         continue
                     except (discord.Forbidden, discord.HTTPException) as error:
+                        errors += 1
                         print(
                             f"Tag-message history deletion failed in guild {guild.id}, "
                             f"channel {channel.id}, message {old_message.id}: "
                             f"{type(error).__name__}: {error}"
                         )
             except (discord.Forbidden, discord.HTTPException) as error:
+                errors += 1
                 print(
                     f"Tag-message history scan failed in guild {guild.id}, "
                     f"channel {channel.id}: {type(error).__name__}: {error}"
@@ -4883,6 +4932,13 @@ async def cleanup_existing_tag_bot_messages():
                 )
 
     print(f"Tag-message history cleanup finished; deleted {total_deleted} message(s).")
+    return {
+        "deleted": total_deleted,
+        "scanned": channels_scanned,
+        "skipped": channels_skipped,
+        "errors": errors,
+        "unavailable_guilds": unavailable_guilds,
+    }
 
 
 @bot.event
