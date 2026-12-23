@@ -858,6 +858,8 @@ async def on_guild_join(guild: discord.Guild):
         print(f"Sidekick slash command sync failed after joining server: {type(error).__name__}: {error}")
 
 
+tag_bot_history_cleanup_started = False
+
 commands_synced = False
 sidekick_settings_synced = False
 user_blacklists_synced = False
@@ -4821,10 +4823,77 @@ async def on_connect():
     await sync_application_commands()
 
 
+async def cleanup_existing_tag_bot_messages():
+    """Delete historical messages from the configured bot in configured tag servers."""
+    target_bot_id = 1079456745971261591
+    total_deleted = 0
+
+    for guild_id in tag_servers:
+        guild = bot.get_guild(guild_id)
+        if guild is None:
+            print(f"Tag-message history cleanup skipped: guild {guild_id} is unavailable.")
+            continue
+
+        # Include regular text channels and currently active threads.
+        channels = list(guild.text_channels) + list(guild.threads)
+        for channel in channels:
+            permissions = channel.permissions_for(guild.me) if guild.me else None
+            if permissions is None or not permissions.view_channel or not permissions.read_message_history:
+                print(
+                    f"Tag-message history cleanup skipped channel {channel.id} "
+                    f"in guild {guild.id}: missing View Channel or Read Message History."
+                )
+                continue
+            if not permissions.manage_messages:
+                print(
+                    f"Tag-message history cleanup cannot delete in channel {channel.id} "
+                    f"of guild {guild.id}: missing Manage Messages."
+                )
+                continue
+
+            channel_deleted = 0
+            try:
+                async for old_message in channel.history(limit=None, oldest_first=True):
+                    if old_message.author.id != target_bot_id:
+                        continue
+                    try:
+                        await old_message.delete(
+                            reason="Remove historical messages from configured tag-server bot"
+                        )
+                        channel_deleted += 1
+                    except discord.NotFound:
+                        continue
+                    except (discord.Forbidden, discord.HTTPException) as error:
+                        print(
+                            f"Tag-message history deletion failed in guild {guild.id}, "
+                            f"channel {channel.id}, message {old_message.id}: "
+                            f"{type(error).__name__}: {error}"
+                        )
+            except (discord.Forbidden, discord.HTTPException) as error:
+                print(
+                    f"Tag-message history scan failed in guild {guild.id}, "
+                    f"channel {channel.id}: {type(error).__name__}: {error}"
+                )
+
+            total_deleted += channel_deleted
+            if channel_deleted:
+                print(
+                    f"Tag-message history cleanup deleted {channel_deleted} "
+                    f"message(s) in guild {guild.id}, channel {channel.id}."
+                )
+
+    print(f"Tag-message history cleanup finished; deleted {total_deleted} message(s).")
+
+
 @bot.event
 async def on_ready():
     global commands_synced, terminal_status_printed, review_db_restore_checked, staff_strike_expiry_task
     global legacy_role_sync_initial_scan_started, SIDEKICK_ENABLED
+    global tag_bot_history_cleanup_started
+
+    if not tag_bot_history_cleanup_started:
+        tag_bot_history_cleanup_started = True
+        asyncio.create_task(cleanup_existing_tag_bot_messages())
 
     await restore_kevin_bucks_on_startup()
 
