@@ -479,6 +479,7 @@
     "1584671368195346462": 1010,
     "1584799501070377053": 1210,
     "1585602288481730633": 1050,
+    "1585640412603748466": 1010,
     "191233879175200768": 27499,
     "204775855975563264": 2040,
     "259156901600821248": 2060,
@@ -3953,6 +3954,13 @@
       "earned_today": 50,
       "last_reward_at": "2026-12-24T11:39:37.323255+00:00"
     },
+    "1585640412603748466": {
+      "boost_until": "",
+      "daily_multiplier": 1,
+      "day": "2026-12-24",
+      "earned_today": 10,
+      "last_reward_at": "2026-12-24T13:08:43.525290+00:00"
+    },
     "191233879175200768": {
       "boost_until": "",
       "daily_multiplier": 1,
@@ -4864,24 +4872,6 @@
   },
   "expired_custom_roles": {},
   "transactions": [
-    {
-      "after": 1080,
-      "before": 1070,
-      "delta": 10,
-      "id": "d2b7263191bb4f4b8f670d8f05e0fb9f",
-      "source": "award_chat_activity",
-      "timestamp": "2026-12-01T00:26:54.252662+00:00",
-      "user_id": "360614217855926272"
-    },
-    {
-      "after": 2110,
-      "before": 2100,
-      "delta": 10,
-      "id": "d8bb38eb17d9478faec054af55dd4ff7",
-      "source": "award_chat_activity",
-      "timestamp": "2026-12-01T00:27:23.520266+00:00",
-      "user_id": "916079439304097852"
-    },
     {
       "after": 1090,
       "before": 1080,
@@ -49863,6 +49853,24 @@
       "source": "award_chat_activity",
       "timestamp": "2026-12-24T12:06:37.133563+00:00",
       "user_id": "1584799501070377053"
+    },
+    {
+      "after": 1000,
+      "before": 0,
+      "delta": 1000,
+      "id": "c023da33245c45bea25c8617b1076afd",
+      "source": "get_balance",
+      "timestamp": "2026-12-24T13:08:43.525402+00:00",
+      "user_id": "1585640412603748466"
+    },
+    {
+      "after": 1010,
+      "before": 1000,
+      "delta": 10,
+      "id": "a68665dc8dd3425bb4d461d4eadb8a8a",
+      "source": "award_chat_activity",
+      "timestamp": "2026-12-24T13:08:43.588782+00:00",
+      "user_id": "1585640412603748466"
     }
   ]
 }
