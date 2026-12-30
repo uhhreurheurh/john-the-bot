@@ -653,6 +653,28 @@ def set_review_update_message(request_id, channel_id, message_id):
     _mirror_review_store_to_sqlite(store)
 
 
+def cancel_review_update_request(request_id):
+    """Cancel a pending update if its approval message could not be posted."""
+    def mutator(store):
+        request = next(
+            (
+                item for item in store.get("review_update_requests", [])
+                if int(item["id"]) == int(request_id)
+                and item.get("status") == "pending"
+            ),
+            None,
+        )
+        if request is None:
+            return None
+        request["status"] = "cancelled"
+        request["reviewed_at"] = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+        return request
+
+    result, store = _github_update_review_store(mutator)
+    _mirror_review_store_to_sqlite(store)
+    return result
+
+
 def complete_review_update(request_id, moderator_id, approve):
     def mutator(store):
         request = next(
@@ -1899,13 +1921,17 @@ class UpdateReviewModal(discord.ui.Modal):
 
         try:
             await post_review_update_request(request_id)
-        except Exception:
-            connection = sqlite3.connect(REVIEW_DB_FILE, timeout=30)
+        except Exception as error:
             try:
-                connection.execute('DELETE FROM review_update_requests WHERE id = ? AND status = ?', (request_id, 'pending'))
-                connection.commit()
-            finally:
-                connection.close()
+                await asyncio.to_thread(cancel_review_update_request, request_id)
+            except Exception as cancel_error:
+                print(
+                    "Review update cancellation failed: "
+                    f"{type(cancel_error).__name__}: {cancel_error}"
+                )
+            print(
+                f"Review update approval post failed: {type(error).__name__}: {error}"
+            )
             await interaction.followup.send('❌ I could not send the update to the approval channel. Check the bot permissions there.', ephemeral=False)
             return
 
