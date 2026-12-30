@@ -1990,7 +1990,8 @@ async def handle_review_update_decision(interaction: discord.Interaction, reques
 
 async def register_pending_review_update_views():
     """Re-register persistent buttons after a bot restart."""
-    for request in get_pending_review_update_requests():
+    pending_requests = await asyncio.to_thread(get_pending_review_update_requests)
+    for request in pending_requests:
         try:
             bot.add_view(
                 ReviewUpdateApprovalView(request['id']),
@@ -2179,7 +2180,7 @@ async def deletereview(
         )
         return
 
-    delete_review(review_id)
+    await asyncio.to_thread(delete_review, review_id)
     asyncio.create_task(sync_review_db_to_github_locked())
 
     await log_review_event(
