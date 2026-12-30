@@ -1359,11 +1359,12 @@ class ReviewModal(discord.ui.Modal):
                     )
                     return
 
-                review_id = add_review(
+                review_id = await asyncio.to_thread(
+                    add_review,
                     target_id=self.target.id,
                     reviewer_id=interaction.user.id,
                     rating=self.rating,
-                    comment=self.comment.value
+                    comment=self.comment.value,
                 )
 
                 # Start the cooldown only after the review was successfully
@@ -1578,7 +1579,7 @@ async def review(
 
     # /review creates a review only. Existing reviews must be changed through
     # /updatereview so the moderator approval workflow is always used.
-    existing = get_user_review(user.id, interaction.user.id)
+    existing = await asyncio.to_thread(get_user_review, user.id, interaction.user.id)
     if existing:
         await interaction.response.send_message(
             "❌ You already reviewed this user. Use /updatereview to request a change. "
@@ -1631,7 +1632,7 @@ class ReviewPagination(discord.ui.View):
         # Keep this module independent from leaderboard.py.
         # Calculate the stats directly from the shared review store.
         stats = _aggregate_target_stats(
-            _load_shared_review_store(),
+            {"reviews": self.reviews},
             self.target.id,
         )
         embed = discord.Embed(
@@ -1776,7 +1777,7 @@ def review_update_embed(request, status=None, moderator_id=None):
 
 
 async def post_review_update_request(request_id):
-    request = get_review_update_request(request_id)
+    request = await asyncio.to_thread(get_review_update_request, request_id)
     if not request:
         raise RuntimeError('Review update request was not found.')
     channel = bot.get_channel(REVIEW_UPDATE_APPROVAL_CHANNEL_ID)
@@ -1786,7 +1787,12 @@ async def post_review_update_request(request_id):
         embed=review_update_embed(request),
         view=ReviewUpdateApprovalView(request_id),
     )
-    set_review_update_message(request_id, REVIEW_UPDATE_APPROVAL_CHANNEL_ID, approval_message.id)
+    await asyncio.to_thread(
+        set_review_update_message,
+        request_id,
+        REVIEW_UPDATE_APPROVAL_CHANNEL_ID,
+        approval_message.id,
+    )
     return approval_message
 
 
@@ -1873,7 +1879,8 @@ class UpdateReviewModal(discord.ui.Modal):
             return
 
         try:
-            request_id = create_review_update_request(
+            request_id = await asyncio.to_thread(
+                create_review_update_request,
                 self.current_review['id'],
                 self.target.id,
                 interaction.user.id,
@@ -1930,7 +1937,7 @@ async def updatereview(interaction: discord.Interaction, user: discord.Member):
     if user.bot:
         await interaction.response.send_message('❌ Discord bot accounts cannot receive reviews.', ephemeral=False)
         return
-    current = get_user_review(user.id, interaction.user.id)
+    current = await asyncio.to_thread(get_user_review, user.id, interaction.user.id)
     if not current:
         await interaction.response.send_message('❌ You have not reviewed this user yet. Use `/review` first.', ephemeral=False)
         return
@@ -2052,7 +2059,11 @@ async def transferreviews(
     await interaction.response.defer(ephemeral=False)
 
     try:
-        count = transfer_reviews(from_account.id, to_account.id)
+        count = await asyncio.to_thread(
+            transfer_reviews,
+            from_account.id,
+            to_account.id,
+        )
         await sync_review_db_to_github_locked()
     except ValueError as error:
         await interaction.followup.send(f"❌ {error}", ephemeral=False)
@@ -2109,7 +2120,7 @@ async def reviews(
 ):
 
     await refresh_local_review_db_from_github()
-    review_list = get_reviews(user.id)
+    review_list = await asyncio.to_thread(get_reviews, user.id)
 
     if not review_list:
         await interaction.response.send_message(
