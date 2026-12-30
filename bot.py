@@ -26,8 +26,14 @@ from discord import app_commands
 import uwuify
 from discord.ext import tasks
 
-# Keep the terminal quiet; the only intentional terminal output is "Bot is alive".
-logging.disable(logging.CRITICAL)
+# Keep useful diagnostics in Railway logs without flooding them with Discord HTTP chatter.
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
+logging.getLogger("discord").setLevel(logging.WARN)
+logging.getLogger("discord.http").setLevel(logging.ERROR)
 
 # =========================
 # CONFIG
