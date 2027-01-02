@@ -6,6 +6,7 @@ import base64
 import json
 import os
 import random
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -283,7 +284,8 @@ async def handle_message(message: discord.Message) -> None:
             and referenced_message.author.id == bot.user.id
         )
     mentioned_bot = bot.user is not None and bot.user in message.mentions
-    if (replied_to_bot or mentioned_bot) and content and not content.startswith(","):
+    said_john = bool(re.search(r"\\bjohn\\b", content, re.IGNORECASE))
+    if (replied_to_bot or mentioned_bot or said_john) and content and not content.startswith(","):
         await _answer_member(message)
 
 
