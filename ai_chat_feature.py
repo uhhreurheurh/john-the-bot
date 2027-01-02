@@ -240,6 +240,46 @@ def _status_text() -> str:
     )
 
 
+
+async def handle_prefix_command(message: discord.Message, parts: list[str]) -> bool:
+    """Handle ,ai prefix commands; return True when the command was consumed."""
+    if not parts or parts[0].casefold() != ",ai":
+        return False
+    args = parts[1:]
+    action = args[0].casefold() if args else "status"
+    if action in {"on", "off", "channel"} and not _is_manager(message.author):
+        await message.reply("Only server managers can change AI chat settings.", mention_author=False)
+        return True
+    if action == "on":
+        if not _channel_id():
+            await message.reply("Set a channel first with ,ai channel #channel.", mention_author=False)
+        elif not GROQ_API_KEY:
+            await message.reply("AI chat needs the GROQ_API_KEY environment variable in Railway.", mention_author=False)
+        else:
+            _settings["enabled"] = True
+            _save_settings()
+            await message.reply("AI idle chat is now enabled.", mention_author=False)
+    elif action == "off":
+        _settings["enabled"] = False
+        _save_settings()
+        await message.reply("AI idle chat is now disabled.", mention_author=False)
+    elif action == "channel":
+        channel = message.channel_mentions[0] if message.channel_mentions else None
+        if channel is None and len(args) > 1 and args[1].isdigit():
+            channel = message.guild.get_channel(int(args[1])) if message.guild else None
+        if not isinstance(channel, discord.TextChannel) or message.guild is None or channel.guild.id != MAIN_SERVER:
+            await message.reply("Usage: ,ai channel #channel", mention_author=False)
+        else:
+            _settings["channel_id"] = channel.id
+            _save_settings()
+            await message.reply(f"AI chat channel set to {channel.mention}.", mention_author=False)
+    elif action == "status":
+        await message.reply(_status_text(), mention_author=False)
+    else:
+        await message.reply("Usage: ,ai on | off | status | channel #channel", mention_author=False)
+    return True
+
+
 ai_group = app_commands.Group(name="ai", description="Manage John the Bot's idle AI chat.")
 
 
