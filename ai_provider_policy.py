@@ -5,6 +5,24 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
 
+GEMINI_FALLBACK_MODELS = (
+    "gemini-3.8-flash",
+    "gemini-helium",
+    "gemini-4-neon",
+    "gemini-4-carbon",
+)
+
+
+def gemini_chat_models(primary_model: str | None) -> list[str]:
+    """Keep the configured Gemini model first, then try supported chat fallbacks."""
+    candidates = (primary_model, *GEMINI_FALLBACK_MODELS)
+    return list(dict.fromkeys(
+        model.strip()
+        for model in candidates
+        if isinstance(model, str) and model.strip()
+    ))
+
+
 def cooldown_seconds(
     status_code: int | None = None,
     retry_after: str | None = None,
