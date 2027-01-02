@@ -149,6 +149,8 @@ SYSTEM_PROMPT = (
 _settings: dict[str, object] = {"enabled": False, "channel_id": None}
 _last_human_activity: dict[int, float] = {}
 _last_ai_message: dict[int, float] = {}
+_last_response_sent: dict[int, float] = {}
+_response_cooldown_locks: dict[int, asyncio.Lock] = {}
 _unprompted_streak: dict[int, int] = {}
 _history: dict[int, list[dict[str, str]]] = {}
 _channel_locks: dict[int, asyncio.Lock] = {}
@@ -175,6 +177,17 @@ def _save_settings() -> None:
     except OSError as error:
         print(f"AI chat settings save failed: {type(error).__name__}: {error}", flush=True)
 
+
+async def _wait_for_response_cooldown(channel_id: int) -> None:
+    """Space outgoing AI chat replies by a random 2–3 seconds per channel."""
+    lock = _response_cooldown_locks.setdefault(channel_id, asyncio.Lock())
+    async with lock:
+        last_sent = _last_response_sent.get(channel_id)
+        if last_sent is not None:
+            remaining = random.uniform(2.0, 3.0) - (time.monotonic() - last_sent)
+            if remaining > 0:
+                await asyncio.sleep(remaining)
+        _last_response_sent[channel_id] = time.monotonic()
 
 _load_settings()
 
@@ -499,6 +512,7 @@ async def _answer_member(message: discord.Message) -> None:
             "I'm running through " + _active_provider + " with " + _active_model + " right now. "
             "I can switch providers or models automatically if one is unavailable."
         )
+        await _wait_for_response_cooldown(channel_id)
         await message.reply(
             response,
             mention_author=False,
@@ -534,6 +548,7 @@ async def _answer_member(message: discord.Message) -> None:
                     response = "Wait, what do you mean by that?"
             if not response:
                 return
+            await _wait_for_response_cooldown(channel_id)
             await message.reply(
                 response,
                 mention_author=False,
@@ -637,6 +652,7 @@ async def _idle_worker() -> None:
                                     "question or interesting thought. Do not say hello generically.",
                                 ))
                                 if response:
+                                    await _wait_for_response_cooldown(channel_id)
                                     await channel.send(
                                         response,
                                         allowed_mentions=discord.AllowedMentions.none(),
