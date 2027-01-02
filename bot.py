@@ -1282,13 +1282,16 @@ async def on_message(message: discord.Message):
     # Award eligible chat activity through the existing Client on_message event.
     # The economy handler catches its own errors so rewards never break commands.
     await economy_feature.chat_activity_listener(message)
+    await ai_chat_feature.handle_message(message)
 
     # Parse the readable spaced prefix syntax once so all handlers can use it.
     spaced_parts = content.split(maxsplit=2)
     prefix_command_parts = content.lower().split(maxsplit=1)
     prefix_command = prefix_command_parts[0] if prefix_command_parts else ""
 
-
+    if prefix_command == ",ai":
+        await ai_chat_feature.handle_prefix_command(message, spaced_parts)
+        return
 
     # Active text-transform targets MUST be handled before the large prefix
     # command parser below. This keeps ordinary target messages from getting
@@ -2113,6 +2116,7 @@ async def on_message(message: discord.Message):
                 self.page = 0
                 self.pages = [
                     ("General", "`,jelp` — Show this help menu\n`,ping` — Check bot latency\n`,safechat` — Toggle SafeChat for yourself"),
+                    ("AI Chat", "`,ai on` — Enable idle AI chat (manager only)\\n`,ai off` — Disable AI chat\\n`,ai status` — View settings\\n`,ai channel #channel` — Choose the chat channel"),
                     ("Textify", "`,uwuify @user` — Enable UWUIFY for a member\n`,unuwuify @user` — Disable UWUIFY\n`,uwu count` — Show active UWUIFY count\n\n`,hoodify @user` — Enable HOODIFY for a member\n`,unhoodify @user` — Disable HOODIFY\n`,hood count` — Show active HOODIFY count"),
                     ("Blackjack", "`,blackjack <bet>` — Play Blackjack with Kevin Bucks\n`,balance` — Check your Kevin Bucks balance\n`,daily` — Claim your daily Kevin Bucks\n`,shop` — Browse the Kevin Bucks shop\n`,buy chatboost/dailyboost` — Purchase a shop item\n`,inventory` — Check active boosts"),
                     ("Mines", "`,mines <bet> [mines]` — Play Mines with Kevin Bucks\nUse 1–12 mines; the default is 3."),
@@ -3007,6 +3011,7 @@ class SlashJelpView(discord.ui.View):
         self.page = 0
         self.pages = [
             ("General", "`/jelp` — Show this help menu\n`/ping` — Check bot latency"),
+            ("AI Chat", "`/ai on` — Enable idle AI chat (manager only)\\n`/ai off` — Disable AI chat\\n`/ai status` — View settings\\n`/ai channel #channel` — Choose the chat channel"),
             ("Blackjack", "`/blackjack <bet>` — Play Blackjack with Kevin Bucks\n`/balance` — Check your Kevin Bucks balance\n`/daily` — Claim your daily Kevin Bucks"),
             ("Slots", "`/slots <bet>` — Play Slots with Kevin Bucks\nOnly the person who started the game can use its buttons."),
             ("Coin Flip Battle", "`/coinflipbattle @user <bet>` — Challenge another player\nThe challenged player must accept; the coin decides the winner."),
@@ -4562,6 +4567,7 @@ import slots as slots_feature
 import coinflip as coinflip_feature
 import custom_role as custom_role_feature
 import murder_mystery as murder_mystery_feature
+import ai_chat_feature
 from hoodify_feature import *
 from safechat_feature import *
 from uwuify_feature import *
@@ -4799,6 +4805,7 @@ async def sync_application_commands() -> bool:
             feature_groups = (
                 globals().get("review_blacklist_group"),
                 murder_mystery_feature.murder_group,
+                ai_chat_feature.ai_group,
             )
             registered_names = {command.name for command in tree.get_commands()}
             for group in feature_groups:
@@ -4892,7 +4899,7 @@ async def sync_application_commands() -> bool:
             )
             required_commands = {
                 "uwuify", "blackjack", "balance", "daily", "shop", "buy",
-                "inventory", "unuwuify", "uwucount", "hoodify", "unhoodify",
+                "inventory", "unuwuify", "uwucount", "hoodify", "unhoodify", "ai",
                 "hoodcount", "slots", "murder", "cleantagmessages",
             }
 
@@ -5129,6 +5136,8 @@ async def on_ready():
         if await sync_user_blacklists_from_github():
             user_blacklists_synced = True
 
+
+    ai_chat_feature.start_worker()
 
     # Purchased custom-role access is temporary; keep expired user IDs out of
     # the authorization list even when nobody runs a custom-role command.
