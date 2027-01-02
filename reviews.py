@@ -1678,15 +1678,15 @@ class ReviewPagination(discord.ui.LayoutView):
 
 def review_update_text(request, status=None, moderator_id=None):
     decision = (
-        f"**Decision**\\n{status.title()} by <@{moderator_id}>"
+        f"**Decision**\n{status.title()} by <@{moderator_id}>"
         if status else "Awaiting moderator approval."
     )
-    return "\\n\\n".join([
+    return "\n\n".join([
         f"## Review Update Request #{request['id']}",
         f"<@{request['reviewer_id']}> requested an update for <@{request['target_id']}>.",
-        f"**Current Vote**\\n{review_stars(request['old_rating'])}\\n> {request['old_comment']}",
-        f"**Proposed Vote**\\n{review_stars(request['new_rating'])}\\n> {request['new_comment']}",
-        f"**Reason for Update**\\n{request.get('update_reason') or 'No reason provided.'}",
+        f"**Current Vote**\n{review_stars(request['old_rating'])}\n> {request['old_comment']}",
+        f"**Proposed Vote**\n{review_stars(request['new_rating'])}\n> {request['new_comment']}",
+        f"**Reason for Update**\n{request.get('update_reason') or 'No reason provided.'}",
         decision,
     ])[:4000]
 
