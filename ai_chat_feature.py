@@ -20,6 +20,7 @@ from ai_provider_policy import (
     cooldown_seconds as _provider_cooldown_seconds,
     gemini_chat_models as _gemini_chat_models,
     ready_candidates as _ready_provider_candidates,
+    trident_catalog_chat_models as _trident_catalog_chat_models,
     trident_chat_models as _trident_chat_models,
 )
 
@@ -53,6 +54,10 @@ MAX_HISTORY_MESSAGES = 12
 # Avoid repeatedly waiting on providers/models that have just failed.
 _PROVIDER_COOLDOWNS: dict[tuple[str, str], float] = {}
 _PROVIDER_TIMEOUT_SECONDS = 15
+_TRIDENT_MODEL_CATALOG_CACHE: tuple[str, ...] = ()
+_TRIDENT_MODEL_CATALOG_CACHE_UNTIL = 0.0
+_TRIDENT_MODEL_CATALOG_TTL_SECONDS = 15 * 60
+_TRIDENT_MODEL_CATALOG_RETRY_SECONDS = 60
 
 
 def _provider_order(providers: list[dict[str, object]]) -> list[dict[str, object]]:
@@ -67,6 +72,52 @@ def _provider_is_cooling_down(provider: str, model: str, now: float | None = Non
         _PROVIDER_COOLDOWNS.pop((provider, model), None)
         return False
     return True
+
+def _load_trident_catalog_models(api_key: str) -> list[str]:
+    """Load Trident's chat model index for last-resort fallback attempts."""
+    global _TRIDENT_MODEL_CATALOG_CACHE, _TRIDENT_MODEL_CATALOG_CACHE_UNTIL
+    now = time.monotonic()
+    if now < _TRIDENT_MODEL_CATALOG_CACHE_UNTIL:
+        return list(_TRIDENT_MODEL_CATALOG_CACHE)
+
+    request = urllib.request.Request(
+        "https://trident.ong/v1/models",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Accept": "application/json",
+            "User-Agent": "john-the-bot",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=8) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        models = _trident_catalog_chat_models(payload)
+    except urllib.error.HTTPError as error:
+        print(
+            f"Trident model catalog lookup returned HTTP {error.code}; "
+            "using the preferred Trident models only.",
+            flush=True,
+        )
+        models = []
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError) as error:
+        print(
+            f"Trident model catalog lookup failed: {type(error).__name__}; "
+            "using the preferred Trident models only.",
+            flush=True,
+        )
+        models = []
+
+    _TRIDENT_MODEL_CATALOG_CACHE = tuple(models)
+    _TRIDENT_MODEL_CATALOG_CACHE_UNTIL = time.monotonic() + (
+        _TRIDENT_MODEL_CATALOG_TTL_SECONDS if models else _TRIDENT_MODEL_CATALOG_RETRY_SECONDS
+    )
+    if models:
+        print(
+            f"Loaded {len(models)} Trident chat models for automatic last-resort fallback.",
+            flush=True,
+        )
+    return models
 
 SYSTEM_PROMPT = (
 "You're John, a regular in this Discord server, not a customer-support bot. "
@@ -384,6 +435,11 @@ def _provider_configs() -> list[dict[str, object]]:
 def _request_ai(messages: list[dict[str, str]]) -> str:
     global _active_groq_model, _active_provider, _active_model
     providers = _provider_order(_provider_configs())
+    for provider in providers:
+        if provider.get("name") == "Trident":
+            primary_model = str(provider["models"][0]) if provider.get("models") else None
+            catalog_models = _load_trident_catalog_models(str(provider["key"]))
+            provider["models"] = _trident_chat_models(primary_model, catalog_models)
     if not providers:
         raise RuntimeError(
             "No AI provider API key is configured. Add GROQ_API_KEY, TRIDENT_API_KEY, GEMINI_API_KEY, "
