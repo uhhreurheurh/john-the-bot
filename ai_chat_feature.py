@@ -182,8 +182,8 @@ async def _idle_worker() -> None:
                 channel = bot.get_channel(channel_id)
                 if isinstance(channel, (discord.TextChannel, discord.Thread)):
                     now = time.monotonic()
-                    last_human = _last_human_activity.get(channel_id, now)
-                    last_ai = _last_ai_message.get(channel_id, 0.0)
+                    last_human = _last_human_activity.get(channel_id, now - IDLE_SECONDS)
+                    last_ai = _last_ai_message.get(channel_id, now)
                     gap = random.randint(MIN_AI_GAP_SECONDS, MAX_AI_GAP_SECONDS)
                     if (
                         now - last_human >= IDLE_SECONDS
