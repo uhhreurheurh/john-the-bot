@@ -2116,7 +2116,7 @@ async def on_message(message: discord.Message):
                 self.page = 0
                 self.pages = [
                     ("General", "`,jelp` — Show this help menu\n`,ping` — Check bot latency\n`,safechat` — Toggle SafeChat for yourself"),
-                    ("AI Chat", "`,ai on` — Enable idle AI chat (manager only)\\n`,ai off` — Disable AI chat\\n`,ai status` — View settings\\n`,ai channel #channel` — Choose the chat channel"),
+                    ("AI Chat", "`,ai on` — Enable idle AI chat (manager only)\n`,ai off` — Disable AI chat\n`,ai status` — View settings\n`,ai channel #channel` — Choose the chat channel"),
                     ("Textify", "`,uwuify @user` — Enable UWUIFY for a member\n`,unuwuify @user` — Disable UWUIFY\n`,uwu count` — Show active UWUIFY count\n\n`,hoodify @user` — Enable HOODIFY for a member\n`,unhoodify @user` — Disable HOODIFY\n`,hood count` — Show active HOODIFY count"),
                     ("Blackjack", "`,blackjack <bet>` — Play Blackjack with Kevin Bucks\n`,balance` — Check your Kevin Bucks balance\n`,daily` — Claim your daily Kevin Bucks\n`,shop` — Browse the Kevin Bucks shop\n`,buy chatboost/dailyboost` — Purchase a shop item\n`,inventory` — Check active boosts"),
                     ("Mines", "`,mines <bet> [mines]` — Play Mines with Kevin Bucks\nUse 1–12 mines; the default is 3."),
@@ -2735,7 +2735,7 @@ async def handle_prefix_review_command(message, content):
             await message.reply(f"{target.mention} / {target.id} has no active strikes.", mention_author=False)
             return True
         await message.reply(
-            f"{target.mention} / {target.id}\\n\\n" + "\\n\\n".join(f"strike #{int(s['strike_number'])}: {s['reason']}" for s in strikes),
+            f"{target.mention} / {target.id}\n\n" + "\n\n".join(f"strike #{int(s['strike_number'])}: {s['reason']}" for s in strikes),
             mention_author=False,
         )
         return True
@@ -3011,7 +3011,7 @@ class SlashJelpView(discord.ui.View):
         self.page = 0
         self.pages = [
             ("General", "`/jelp` — Show this help menu\n`/ping` — Check bot latency"),
-            ("AI Chat", "`/ai on` — Enable idle AI chat (manager only)\\n`/ai off` — Disable AI chat\\n`/ai status` — View settings\\n`/ai channel #channel` — Choose the chat channel"),
+            ("AI Chat", "`/ai on` — Enable idle AI chat (manager only)\n`/ai off` — Disable AI chat\n`/ai status` — View settings\n`/ai channel #channel` — Choose the chat channel"),
             ("Blackjack", "`/blackjack <bet>` — Play Blackjack with Kevin Bucks\n`/balance` — Check your Kevin Bucks balance\n`/daily` — Claim your daily Kevin Bucks"),
             ("Slots", "`/slots <bet>` — Play Slots with Kevin Bucks\nOnly the person who started the game can use its buttons."),
             ("Coin Flip Battle", "`/coinflipbattle @user <bet>` — Challenge another player\nThe challenged player must accept; the coin decides the winner."),
