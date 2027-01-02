@@ -2,18 +2,28 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
 import random
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import discord
 from discord import app_commands
 
-from bot import MAIN_SERVER, bot, tree
+from bot import (
+    GITHUB_BRANCH,
+    GITHUB_TOKEN,
+    MAIN_SERVER,
+    _github_contents_url,
+    _github_request_json,
+    bot,
+    tree,
+)
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
@@ -63,6 +73,84 @@ def _save_settings() -> None:
 
 
 _load_settings()
+
+
+def _github_settings_url() -> str:
+    branch = urllib.parse.quote(GITHUB_BRANCH, safe="")
+    return f"{_github_contents_url(SETTINGS_FILE)}?ref={branch}"
+
+
+def _github_load_settings() -> dict[str, object] | None:
+    if not GITHUB_TOKEN:
+        return None
+    try:
+        payload = _github_request_json(_github_settings_url())
+    except RuntimeError as error:
+        if str(error).startswith("GitHub API HTTP 404:"):
+            return None
+        raise
+    encoded = payload.get("content", "")
+    if not encoded:
+        return None
+    data = json.loads(base64.b64decode("".join(str(encoded).split())).decode("utf-8"))
+    if not isinstance(data, dict):
+        return None
+    return {
+        "enabled": bool(data.get("enabled", False)),
+        "channel_id": int(data["channel_id"]) if data.get("channel_id") else None,
+    }
+
+
+def _github_save_settings() -> None:
+    if not GITHUB_TOKEN:
+        raise RuntimeError("GITHUB_TOKEN is not configured.")
+    blob_sha = None
+    try:
+        existing = _github_request_json(_github_settings_url())
+        blob_sha = existing.get("sha")
+    except RuntimeError as error:
+        if not str(error).startswith("GitHub API HTTP 404:"):
+            raise
+    serialized = json.dumps(_settings, indent=2) + "\\n"
+    payload = {
+        "message": "Update ai_chat_settings.json",
+        "content": base64.b64encode(serialized.encode("utf-8")).decode("ascii"),
+        "branch": GITHUB_BRANCH,
+    }
+    if blob_sha:
+        payload["sha"] = blob_sha
+    _github_request_json(
+        _github_contents_url(SETTINGS_FILE),
+        method="PUT",
+        payload=payload,
+    )
+
+
+async def _persist_settings() -> bool:
+    _save_settings()
+    if not GITHUB_TOKEN:
+        return False
+    try:
+        await asyncio.to_thread(_github_save_settings)
+        return True
+    except Exception as error:
+        print(f"AI chat GitHub settings sync failed: {type(error).__name__}: {error}", flush=True)
+        return False
+
+
+async def restore_settings() -> None:
+    """Restore channel and enabled state from the persistent database branch."""
+    global _settings
+    if not GITHUB_TOKEN:
+        return
+    try:
+        remote = await asyncio.to_thread(_github_load_settings)
+        if remote is not None:
+            _settings = remote
+            _save_settings()
+    except Exception as error:
+        print(f"AI chat settings restore failed: {type(error).__name__}: {error}", flush=True)
+
 
 
 def _is_manager(member: discord.abc.User) -> bool:
@@ -257,11 +345,11 @@ async def handle_prefix_command(message: discord.Message, parts: list[str]) -> b
             await message.reply("AI chat needs the GROQ_API_KEY environment variable in Railway.", mention_author=False)
         else:
             _settings["enabled"] = True
-            _save_settings()
+            await _persist_settings()
             await message.reply("AI idle chat is now enabled.", mention_author=False)
     elif action == "off":
         _settings["enabled"] = False
-        _save_settings()
+        await _persist_settings()
         await message.reply("AI idle chat is now disabled.", mention_author=False)
     elif action == "channel":
         channel = message.channel_mentions[0] if message.channel_mentions else None
@@ -271,7 +359,7 @@ async def handle_prefix_command(message: discord.Message, parts: list[str]) -> b
             await message.reply("Usage: ,ai channel #channel", mention_author=False)
         else:
             _settings["channel_id"] = channel.id
-            _save_settings()
+            await _persist_settings()
             await message.reply(f"AI chat channel set to {channel.mention}.", mention_author=False)
     elif action == "status":
         await message.reply(_status_text(), mention_author=False)
@@ -295,7 +383,7 @@ async def ai_on(interaction: discord.Interaction):
         await interaction.response.send_message("AI chat needs the GROQ_API_KEY environment variable in Railway.", ephemeral=True)
         return
     _settings["enabled"] = True
-    _save_settings()
+    await _persist_settings()
     await interaction.response.send_message("AI idle chat is now **enabled**.", ephemeral=True)
 
 
@@ -305,7 +393,7 @@ async def ai_off(interaction: discord.Interaction):
         await interaction.response.send_message("Only server managers can change AI chat settings.", ephemeral=True)
         return
     _settings["enabled"] = False
-    _save_settings()
+    await _persist_settings()
     await interaction.response.send_message("AI idle chat is now **disabled**.", ephemeral=True)
 
 
@@ -327,7 +415,7 @@ async def ai_channel(interaction: discord.Interaction, channel: discord.TextChan
         await interaction.response.send_message("Choose a channel in the main server.", ephemeral=True)
         return
     _settings["channel_id"] = channel.id
-    _save_settings()
+    await _persist_settings()
     await interaction.response.send_message(f"AI chat channel set to {channel.mention}.", ephemeral=True)
 
 
