@@ -58,24 +58,37 @@ class ProviderPolicyTests(unittest.TestCase):
         )
 
 
-    def test_trident_chat_models_keep_primary_and_add_catalog_fallbacks(self):
+    def test_trident_models_are_restricted_to_abliterated_and_grok_catalog_entries(self):
         self.assertEqual(
-            trident_chat_models("DeepSeek-V4-Flash-Workspace"),
+            trident_chat_models(None),
             [
-                "DeepSeek-V4-Flash-Workspace",
-                "LongCat-2.6-Flash-Preview",
-                "MiniMaxAI/MiniMax-M2.7",
-                "Qwen/Qwen3-14B-AWQ",
+                "abliterated-large-flash",
+                "deepseek-ai/deepseek-v4.1-flash-abliterated",
+                "qwen/qwen4-35b-abliterated",
+                "huihui-ai/huihui-qwen3.8-27b-abliterated",
+                "grok-4.7",
+                "grok-4.1-fast",
+                "grok-chat-fast",
             ],
         )
 
-    def test_trident_chat_models_deduplicate_primary_and_ignore_blank_values(self):
+    def test_trident_rejects_non_abliterated_custom_primary_model(self):
         self.assertEqual(
-            trident_chat_models(" MiniMaxAI/MiniMax-M2.7 "),
+            trident_chat_models("DeepSeek-V4-Flash-Workspace"),
+            trident_chat_models(None),
+        )
+
+    def test_trident_allows_grok_primary_and_keeps_only_approved_models(self):
+        self.assertEqual(
+            trident_chat_models(" grok-4.7 "),
             [
-                "MiniMaxAI/MiniMax-M2.7",
-                "LongCat-2.6-Flash-Preview",
-                "Qwen/Qwen3-14B-AWQ",
+                "grok-4.7",
+                "abliterated-large-flash",
+                "deepseek-ai/deepseek-v4.1-flash-abliterated",
+                "qwen/qwen4-35b-abliterated",
+                "huihui-ai/huihui-qwen3.8-27b-abliterated",
+                "grok-4.1-fast",
+                "grok-chat-fast",
             ],
         )
 
