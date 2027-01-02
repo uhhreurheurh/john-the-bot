@@ -83,6 +83,21 @@ jobs:
           assert resolved_username is share_target, 'Custom-role share username lookup failed'
           assert resolved_user_id is share_target, 'Custom-role share ID lookup failed'
 
+          webhook_view = bot._build_webhook_view(
+              'Webhook test',
+              'Components V2 body',
+              discord.Color.blurple(),
+              [('User', 'Test user', True), ('Reason', 'Test reason', False)],
+          )
+          assert isinstance(webhook_view, discord.ui.LayoutView), 'Webhook is not Components V2'
+          assert len(webhook_view.children) == 1, 'Webhook layout container missing'
+          webhook_text = " ".join(
+              component.content for component in webhook_view.children[0].children
+              if isinstance(component, discord.ui.TextDisplay)
+          )
+          assert 'Webhook test' in webhook_text and 'Components V2 body' in webhook_text
+          assert 'User' in webhook_text and 'Reason' in webhook_text
+
           sample = uwuify.uwu('hello how are you?', flags=bot.UWU_FLAGS)
           assert isinstance(sample, str) and sample, 'UWUIFY produced no text'
 

@@ -2766,6 +2766,40 @@ def _report_webhook_error(title, error):
     )
 
 
+def _build_webhook_view(title, description, color, fields=None):
+    """Build a Components V2 layout for role/kick event webhooks."""
+    view = discord.ui.LayoutView(timeout=None)
+    container = discord.ui.Container(accent_color=color)
+    container.add_item(
+        discord.ui.TextDisplay(content=f"## {title}\n{description}")
+    )
+
+    inline_fields = []
+    for name, value, inline in fields or []:
+        field_text = f"**{name}**: {value}"
+        if inline:
+            inline_fields.append(field_text)
+        else:
+            if inline_fields:
+                container.add_item(
+                    discord.ui.TextDisplay(content="  •  ".join(inline_fields))
+                )
+                inline_fields.clear()
+            container.add_item(discord.ui.TextDisplay(content=field_text))
+
+    if inline_fields:
+        container.add_item(
+            discord.ui.TextDisplay(content="  •  ".join(inline_fields))
+        )
+
+    timestamp = int(discord.utils.utcnow().timestamp())
+    container.add_item(
+        discord.ui.TextDisplay(content=f"-# Tag Server Bot • <t:{timestamp}:F>")
+    )
+    view.add_item(container)
+    return view
+
+
 async def send_webhook(
     webhook_url,
     title,
@@ -2774,7 +2808,7 @@ async def send_webhook(
     fields=None,
     webhook_name="WEBHOOK_URL",
 ) -> bool:
-    """Send an embed through a Discord webhook and report whether it succeeded."""
+    """Send a Components V2 message through a Discord webhook."""
     if not webhook_url:
         _report_webhook_error(
             title,
@@ -2815,28 +2849,12 @@ async def send_webhook(
             webhook_url.strip(),
             client=bot,
         )
-
-        embed = discord.Embed(
-            title=title,
-            description=description,
-            color=color,
-            timestamp=discord.utils.utcnow(),
-        )
-
-        if fields:
-            for name, value, inline in fields:
-                embed.add_field(
-                    name=name,
-                    value=value,
-                    inline=inline,
-                )
-
-        embed.set_footer(text="Tag Server Bot")
+        view = _build_webhook_view(title, description, color, fields)
 
         # Do not send an empty username override. Discord can reject the
         # request when the override is present but blank.
         await webhook.send(
-            embed=embed,
+            view=view,
             allowed_mentions=discord.AllowedMentions(
                 everyone=False,
                 roles=False,
