@@ -20,6 +20,7 @@ from ai_provider_policy import (
     cooldown_seconds as _provider_cooldown_seconds,
     gemini_chat_models as _gemini_chat_models,
     ready_candidates as _ready_provider_candidates,
+    trident_chat_models as _trident_chat_models,
 )
 
 from bot import (
@@ -300,6 +301,7 @@ def _channel_id() -> int | None:
 def _has_provider_key() -> bool:
     return any(os.getenv(name, "").strip() for name in (
         "GROQ_API_KEY",
+        "TRIDENT_API_KEY",
         "GEMINI_API_KEY",
         "OPENROUTER_API_KEY",
         "SAMBANOVA_API_KEY",
@@ -329,6 +331,17 @@ def _provider_configs() -> list[dict[str, object]]:
             "key": openrouter_key,
             "url": "https://openrouter.ai/api/v1/chat/completions",
             "models": [os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()],
+        })
+
+    trident_key = os.getenv("TRIDENT_API_KEY", "").strip()
+    if trident_key:
+        providers.append({
+            "name": "Trident",
+            "key": trident_key,
+            "url": "https://trident.ong/v1/chat/completions",
+            "models": _trident_chat_models(
+                os.getenv("TRIDENT_MODEL", "DeepSeek-V4-Flash-Workspace").strip()
+            ),
         })
 
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -373,7 +386,7 @@ def _request_ai(messages: list[dict[str, str]]) -> str:
     providers = _provider_order(_provider_configs())
     if not providers:
         raise RuntimeError(
-            "No AI provider API key is configured. Add GROQ_API_KEY, GEMINI_API_KEY, "
+            "No AI provider API key is configured. Add GROQ_API_KEY, TRIDENT_API_KEY, GEMINI_API_KEY, "
             "OPENROUTER_API_KEY, SAMBANOVA_API_KEY, or CEREBRAS_API_KEY in Railway."
         )
 
@@ -723,7 +736,7 @@ async def handle_prefix_command(message: discord.Message, parts: list[str]) -> b
         elif not _has_provider_key():
             await message.reply(
                 "AI chat needs at least one provider key in Railway "
-                "(GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, "
+                "(GROQ_API_KEY, TRIDENT_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, "
                 "SAMBANOVA_API_KEY, or CEREBRAS_API_KEY).",
                 mention_author=False,
             )
