@@ -5048,7 +5048,7 @@ async def cleanup_existing_tag_bot_messages(progress_callback=None) -> dict[str,
 @bot.event
 async def on_ready():
     global commands_synced, terminal_status_printed, review_db_restore_checked, staff_strike_expiry_task
-    global legacy_role_sync_initial_scan_started, SIDEKICK_ENABLED
+    global legacy_role_sync_initial_scan_started, SIDEKICK_ENABLED, sidekick_settings_synced
     await restore_kevin_bucks_on_startup()
 
     if not sidekick_settings_synced:
