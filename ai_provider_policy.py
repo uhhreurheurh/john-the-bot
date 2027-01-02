@@ -22,6 +22,22 @@ def gemini_chat_models(primary_model: str | None) -> list[str]:
         if isinstance(model, str) and model.strip()
     ))
 
+TRIDENT_FALLBACK_MODELS = (
+    "LongCat-2.6-Flash-Preview",
+    "MiniMaxAI/MiniMax-M2.7",
+    "Qwen/Qwen3-14B-AWQ",
+)
+
+
+def trident_chat_models(primary_model: str | None) -> list[str]:
+    """Keep the configured Trident model first, then try catalog chat fallbacks."""
+    candidates = (primary_model, *TRIDENT_FALLBACK_MODELS)
+    return list(dict.fromkeys(
+        model.strip()
+        for model in candidates
+        if isinstance(model, str) and model.strip()
+    ))
+
 
 def cooldown_seconds(
     status_code: int | None = None,
