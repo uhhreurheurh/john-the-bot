@@ -473,10 +473,7 @@ async def send_mines(
 
     if game is None:
         if isinstance(interaction_or_channel, discord.Interaction):
-            await interaction_or_channel.response.send_message(
-                error,
-                ephemeral=False,
-            )
+            await interaction_or_channel.followup.send(error, ephemeral=False)
         else:
             await interaction_or_channel.send(error)
         return
@@ -484,11 +481,17 @@ async def send_mines(
     view = MinesView(game)
 
     if isinstance(interaction_or_channel, discord.Interaction):
-        await interaction_or_channel.response.send_message(
-            embed=game.build_embed(),
-            view=view,
-        )
-        game.message = await interaction_or_channel.original_response()
+        try:
+            game.message = await interaction_or_channel.followup.send(
+                embed=game.build_embed(),
+                view=view,
+                wait=True,
+            )
+        except Exception:
+            # The bet was already deducted; never leave a hidden active game
+            # or charge the player if Discord rejects the game message.
+            await game.finish("timeout")
+            raise
         return
 
     game.message = await interaction_or_channel.send(
@@ -521,6 +524,8 @@ async def mines_command(
         )
         return
 
+    # Acknowledge before economy persistence, which includes a GitHub sync.
+    await interaction.response.defer()
     await send_mines(interaction, interaction.user, bet, mines)
 
 
