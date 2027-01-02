@@ -92,5 +92,30 @@ class ProviderPolicyTests(unittest.TestCase):
             ],
         )
 
+
+    def test_trident_catalog_models_are_only_appended_after_preferred_models(self):
+        preferred = trident_chat_models(None)
+        self.assertEqual(
+            trident_chat_models(
+                None,
+                [
+                    "other-provider/model-a",
+                    "abliterated-large-flash",
+                    "text-embedding-004",
+                    "other-provider/model-b",
+                    "other-provider/model-a",
+                ],
+            ),
+            preferred + ["other-provider/model-a", "other-provider/model-b"],
+        )
+
+    def test_trident_keeps_approved_primary_first_before_any_catalog_fallback(self):
+        models = trident_chat_models(
+            "grok-4.7",
+            ["other-provider/model-a", "other-provider/model-b"],
+        )
+        self.assertEqual(models[0], "grok-4.7")
+        self.assertEqual(models[-2:], ["other-provider/model-a", "other-provider/model-b"])
+
 if __name__ == "__main__":
     unittest.main()
