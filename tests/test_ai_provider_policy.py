@@ -1,6 +1,6 @@
 import unittest
 
-from ai_provider_policy import cooldown_seconds, ready_candidates
+from ai_provider_policy import cooldown_seconds, gemini_chat_models, ready_candidates
 
 
 class ProviderPolicyTests(unittest.TestCase):
@@ -28,6 +28,29 @@ class ProviderPolicyTests(unittest.TestCase):
         candidates = [("Groq", "model-a"), ("OpenRouter", "openrouter/free")]
         cooldowns = {candidate: 120.0 for candidate in candidates}
         self.assertEqual(ready_candidates(candidates, cooldowns, now=100.0), [])
+
+    def test_gemini_chat_models_keep_primary_and_add_current_fallbacks(self):
+        self.assertEqual(
+            gemini_chat_models("gemini-3.5-flash-lite"),
+            [
+                "gemini-3.5-flash-lite",
+                "gemini-3.8-flash",
+                "gemini-helium",
+                "gemini-4-neon",
+                "gemini-4-carbon",
+            ],
+        )
+
+    def test_gemini_chat_models_deduplicate_primary_and_ignore_blank_values(self):
+        self.assertEqual(
+            gemini_chat_models(" gemini-helium "),
+            [
+                "gemini-helium",
+                "gemini-3.8-flash",
+                "gemini-4-neon",
+                "gemini-4-carbon",
+            ],
+        )
 
 
 if __name__ == "__main__":
