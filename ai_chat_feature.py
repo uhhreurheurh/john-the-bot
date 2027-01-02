@@ -27,12 +27,12 @@ from bot import (
 )
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-# Try these automatically if the configured model hits a Groq 429 rate limit.
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+# Current Groq models to try when the configured model is unavailable or rate-limited.
 GROQ_FALLBACK_MODELS = (
-    "llama-3.3-70b-versatile",
-    "llama-3.1-8b-instant",
     "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+    "minimaxai/minimax-m2.7",
 )
 _active_groq_model = GROQ_MODEL
 SETTINGS_FILE = Path(__file__).with_name("ai_chat_settings.json")
@@ -197,10 +197,10 @@ def _request_groq(messages: list[dict[str, str]]) -> str:
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is not configured in Railway.")
 
-    # Start with the configured/current model, then try each distinct fallback.
+    # Try the configured model first, then current fallback models without duplicates.
     models = [_active_groq_model]
     models.extend(model for model in GROQ_FALLBACK_MODELS if model not in models)
-    last_rate_limit: RuntimeError | None = None
+    last_error: RuntimeError | None = None
 
     for model in models:
         payload = json.dumps({
@@ -223,12 +223,19 @@ def _request_groq(messages: list[dict[str, str]]) -> str:
             with urllib.request.urlopen(request, timeout=25) as response:
                 result = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as error:
-            detail = error.read().decode("utf-8", errors="replace")[:300]
+            detail = error.read().decode("utf-8", errors="replace")[:500]
             failure = RuntimeError(f"Groq API returned HTTP {error.code}: {detail}")
-            if error.code == 429:
-                last_rate_limit = failure
+            # Rate limits and retired/unknown model IDs should not block later fallbacks.
+            model_unavailable = error.code in (400, 404) and (
+                "model_not_found" in detail.lower()
+                or "does not exist" in detail.lower()
+                or "model" in detail.lower()
+            )
+            if error.code == 429 or model_unavailable:
+                last_error = failure
+                reason = "unavailable" if model_unavailable else "rate-limited"
                 print(
-                    f"Groq model {model} is rate-limited; trying the next fallback.",
+                    f"Groq model {model} is {reason}; trying the next fallback.",
                     flush=True,
                 )
                 continue
@@ -236,13 +243,17 @@ def _request_groq(messages: list[dict[str, str]]) -> str:
 
         choices = result.get("choices") or []
         response_text = choices[0].get("message", {}).get("content", "") if choices else ""
+        if not str(response_text).strip():
+            last_error = RuntimeError(f"Groq model {model} returned an empty response.")
+            print(f"Groq model {model} returned an empty response; trying the next fallback.", flush=True)
+            continue
+
         _active_groq_model = model
         if model != GROQ_MODEL:
             print(f"AI chat automatically switched to Groq model {model}.", flush=True)
         return str(response_text).strip()[:1800]
 
-    raise last_rate_limit or RuntimeError("No available Groq model succeeded.")
-
+    raise last_error or RuntimeError("No available Groq model succeeded.")
 
 async def _generate(messages: list[dict[str, str]]) -> str:
     return await asyncio.to_thread(_request_groq, messages)
