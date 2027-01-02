@@ -28,6 +28,8 @@ from bot import (
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+_active_provider = "Groq"
+_active_model = GROQ_MODEL
 # Current Groq models to try when the configured model is unavailable or rate-limited.
 GROQ_FALLBACK_MODELS = (
     "openai/gpt-oss-20b",
@@ -208,80 +210,158 @@ def _channel_id() -> int | None:
     return int(value) if value else None
 
 
-def _request_groq(messages: list[dict[str, str]]) -> str:
-    global _active_groq_model
-    if not GROQ_API_KEY:
-        raise RuntimeError("GROQ_API_KEY is not configured in Railway.")
+def _has_provider_key() -> bool:
+    return any(os.getenv(name, "").strip() for name in (
+        "GROQ_API_KEY",
+        "GEMINI_API_KEY",
+        "OPENROUTER_API_KEY",
+        "SAMBANOVA_API_KEY",
+        "CEREBRAS_API_KEY",
+    ))
 
-    # Try the configured model first, then current fallback models without duplicates.
-    models = [_active_groq_model]
-    models.extend(model for model in GROQ_FALLBACK_MODELS if model not in models)
-    last_error: RuntimeError | None = None
 
-    for model in models:
-        payload = json.dumps({
-            "model": model,
-            "messages": messages,
-            "temperature": 0.9,
-            "max_tokens": 320,
-        }).encode("utf-8")
-        request = urllib.request.Request(
-            "https://api.groq.com/openai/v1/chat/completions",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {GROQ_API_KEY}",
-                "Content-Type": "application/json",
-                "User-Agent": "john-the-bot",
-            },
-            method="POST",
+def _provider_configs() -> list[dict[str, object]]:
+    """Return configured providers in preferred order; all use OpenAI chat format."""
+    providers: list[dict[str, object]] = []
+
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key:
+        providers.append({
+            "name": "Groq",
+            "key": groq_key,
+            "url": "https://api.groq.com/openai/v1/chat/completions",
+            "models": [GROQ_MODEL, *GROQ_FALLBACK_MODELS],
+        })
+
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if gemini_key:
+        providers.append({
+            "name": "Google Gemini",
+            "key": gemini_key,
+            "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            "models": [
+                os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
+                "gemini-3.5-flash-lite",
+            ],
+        })
+
+    openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if openrouter_key:
+        providers.append({
+            "name": "OpenRouter",
+            "key": openrouter_key,
+            "url": "https://openrouter.ai/api/v1/chat/completions",
+            "models": [os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()],
+        })
+
+    sambanova_key = os.getenv("SAMBANOVA_API_KEY", "").strip()
+    if sambanova_key:
+        providers.append({
+            "name": "SambaNova",
+            "key": sambanova_key,
+            "url": "https://api.sambanova.ai/v1/chat/completions",
+            "models": [os.getenv("SAMBANOVA_MODEL", "MiniMax-M3.1-Flash").strip()],
+        })
+
+    cerebras_key = os.getenv("CEREBRAS_API_KEY", "").strip()
+    if cerebras_key:
+        providers.append({
+            "name": "Cerebras",
+            "key": cerebras_key,
+            "url": "https://api.cerebras.ai/v1/chat/completions",
+            "models": [os.getenv("CEREBRAS_MODEL", "gpt-oss-120b").strip()],
+        })
+
+    return [
+        {**provider, "models": list(dict.fromkeys(
+            model for model in provider["models"] if model
+        ))}
+        for provider in providers
+    ]
+
+
+def _request_ai(messages: list[dict[str, str]]) -> str:
+    global _active_groq_model, _active_provider, _active_model
+    providers = _provider_configs()
+    if not providers:
+        raise RuntimeError(
+            "No AI provider API key is configured. Add GROQ_API_KEY, GEMINI_API_KEY, "
+            "OPENROUTER_API_KEY, SAMBANOVA_API_KEY, or CEREBRAS_API_KEY in Railway."
         )
-        try:
-            with urllib.request.urlopen(request, timeout=25) as response:
-                result = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as error:
-            detail = error.read().decode("utf-8", errors="replace")[:500]
-            failure = RuntimeError(f"Groq API returned HTTP {error.code}: {detail}")
-            # Rate limits and retired/unknown model IDs should not block later fallbacks.
-            model_unavailable = error.code in (400, 404) and (
-                "model_not_found" in detail.lower()
-                or "does not exist" in detail.lower()
-                or "model" in detail.lower()
+
+    failures: list[str] = []
+    for provider in providers:
+        provider_name = str(provider["name"])
+        for model in provider["models"]:
+            payload = json.dumps({
+                "model": model,
+                "messages": messages,
+                "temperature": 0.9,
+                "max_tokens": 320,
+            }).encode("utf-8")
+            request = urllib.request.Request(
+                str(provider["url"]),
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {provider['key']}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "john-the-bot",
+                    **({"HTTP-Referer": "https://github.com/uhhreurheurh/john-the-bot",
+                        "X-Title": "John the Bot"} if provider_name == "OpenRouter" else {}),
+                },
+                method="POST",
             )
-            access_unavailable = error.code == 403 and (
-                "model" in detail.lower()
-                or "access" in detail.lower()
-                or "permission" in detail.lower()
-            )
-            if error.code == 429 or model_unavailable or access_unavailable:
-                last_error = failure
-                reason = (
-                    "unavailable" if model_unavailable
-                    else "not accessible to this API key" if access_unavailable
-                    else "rate-limited"
-                )
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as error:
+                detail = error.read().decode("utf-8", errors="replace")[:300]
+                failures.append(f"{provider_name}/{model}: HTTP {error.code}")
                 print(
-                    f"Groq model {model} is {reason}; trying the next fallback.",
+                    f"AI provider {provider_name} model {model} returned HTTP "
+                    f"{error.code}; moving to the next fallback. {detail}",
                     flush=True,
                 )
                 continue
-            raise failure from error
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+                failures.append(f"{provider_name}/{model}: {type(error).__name__}")
+                print(
+                    f"AI provider {provider_name} model {model} failed: "
+                    f"{type(error).__name__}: {error}; moving to the next fallback.",
+                    flush=True,
+                )
+                continue
 
-        choices = result.get("choices") or []
-        response_text = choices[0].get("message", {}).get("content", "") if choices else ""
-        if not str(response_text).strip():
-            last_error = RuntimeError(f"Groq model {model} returned an empty response.")
-            print(f"Groq model {model} returned an empty response; trying the next fallback.", flush=True)
-            continue
+            choices = result.get("choices") or []
+            response_text = (
+                choices[0].get("message", {}).get("content", "")
+                if choices else ""
+            )
+            if not isinstance(response_text, str) or not response_text.strip():
+                failures.append(f"{provider_name}/{model}: empty response")
+                print(
+                    f"AI provider {provider_name} model {model} returned an empty response; "
+                    "moving to the next fallback.",
+                    flush=True,
+                )
+                continue
 
-        _active_groq_model = model
-        if model != GROQ_MODEL:
-            print(f"AI chat automatically switched to Groq model {model}.", flush=True)
-        return str(response_text).strip()[:1800]
+            _active_provider = provider_name
+            _active_model = str(result.get("model") or model)
+            if provider_name == "Groq":
+                _active_groq_model = str(model)
+            print(
+                f"AI chat answered with {provider_name} model {_active_model}.",
+                flush=True,
+            )
+            return response_text.strip()[:1800]
 
-    raise last_error or RuntimeError("No available Groq model succeeded.")
+    raise RuntimeError(
+        "All configured AI providers failed: " + "; ".join(failures[-12:])
+    )
 
 async def _generate(messages: list[dict[str, str]]) -> str:
-    return await asyncio.to_thread(_request_groq, messages)
+    return await asyncio.to_thread(_request_ai, messages)
 
 
 def _conversation_messages(channel_id: int, instruction: str | None = None) -> list[dict[str, str]]:
@@ -317,8 +397,8 @@ async def _answer_member(message: discord.Message) -> None:
     # Answer model-identity questions deterministically so John never invents GPT versions.
     if _is_model_question(latest_message):
         response = (
-            "I'm running through Groq with " + _active_groq_model + " right now. "
-            "It can switch to another available Groq model automatically if one is rate-limited."
+            "I'm running through " + _active_provider + " with " + _active_model + " right now. "
+            "I can switch providers or models automatically if one is unavailable."
         )
         await message.reply(
             response,
@@ -396,7 +476,7 @@ async def handle_message(message: discord.Message) -> None:
         })
         _history[message.channel.id] = _history[message.channel.id][-MAX_HISTORY_MESSAGES:]
 
-    if not bool(_settings.get("enabled")) or not GROQ_API_KEY:
+    if not bool(_settings.get("enabled")) or not _has_provider_key():
         return
 
     replied_to_bot = False
@@ -424,7 +504,7 @@ async def _idle_worker() -> None:
     while not bot.is_closed():
         try:
             channel_id = _channel_id()
-            if bool(_settings.get("enabled")) and GROQ_API_KEY and channel_id:
+            if bool(_settings.get("enabled")) and _has_provider_key() and channel_id:
                 channel = bot.get_channel(channel_id)
                 if isinstance(channel, (discord.TextChannel, discord.Thread)):
                     now = time.monotonic()
@@ -476,12 +556,14 @@ def _status_text() -> str:
     channel_id = _channel_id()
     channel_text = f"<#{channel_id}>" if channel_id else "Not configured"
     enabled = bool(_settings.get("enabled"))
-    api_status = "API key configured" if GROQ_API_KEY else "Missing GROQ_API_KEY"
+    configured = [str(p["name"]) for p in _provider_configs()]
+    api_status = ", ".join(configured) if configured else "No provider API keys configured"
     state = "Enabled" if enabled else "Disabled"
     return (
         f"**AI chat:** {state}\n"
         f"**Channel:** {channel_text}\n"
-        f"**Provider:** Groq ({_active_groq_model}) — automatic fallback enabled — {api_status}\n"
+        f"**Providers:** {api_status}\n"
+        f"**Active:** {_active_provider} ({_active_model}) — automatic provider/model fallback enabled\n"
         f"**Idle trigger:** 15 minutes; random starter every 15–30 minutes."
     )
 
