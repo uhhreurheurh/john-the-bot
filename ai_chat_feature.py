@@ -31,7 +31,10 @@ GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 # Current Groq models to try when the configured model is unavailable or rate-limited.
 GROQ_FALLBACK_MODELS = (
     "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
     "qwen/qwen3.8-27b",
+    "meta-models/muse-spark-open",
     "minimaxai/minimax-m2.7",
 )
 _active_groq_model = GROQ_MODEL
@@ -244,9 +247,18 @@ def _request_groq(messages: list[dict[str, str]]) -> str:
                 or "does not exist" in detail.lower()
                 or "model" in detail.lower()
             )
-            if error.code == 429 or model_unavailable:
+            access_unavailable = error.code == 403 and (
+                "model" in detail.lower()
+                or "access" in detail.lower()
+                or "permission" in detail.lower()
+            )
+            if error.code == 429 or model_unavailable or access_unavailable:
                 last_error = failure
-                reason = "unavailable" if model_unavailable else "rate-limited"
+                reason = (
+                    "unavailable" if model_unavailable
+                    else "not accessible to this API key" if access_unavailable
+                    else "rate-limited"
+                )
                 print(
                     f"Groq model {model} is {reason}; trying the next fallback.",
                     flush=True,
