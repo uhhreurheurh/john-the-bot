@@ -390,7 +390,7 @@ def _status_text() -> str:
     return (
         f"**AI chat:** {state}\n"
         f"**Channel:** {channel_text}\n"
-        f"**Provider:** Groq ({GROQ_MODEL}) — {api_status}\n"
+        f"**Provider:** Groq ({_active_groq_model}) — automatic fallback enabled — {api_status}\n"
         f"**Idle trigger:** 15 minutes; random starter every 15–30 minutes."
     )
 
