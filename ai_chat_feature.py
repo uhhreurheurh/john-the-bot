@@ -50,6 +50,7 @@ _unprompted_streak: dict[int, int] = {}
 _history: dict[int, list[dict[str, str]]] = {}
 _channel_locks: dict[int, asyncio.Lock] = {}
 _worker_task: asyncio.Task | None = None
+_settings_restored = False
 
 
 def _load_settings() -> None:
@@ -140,14 +141,18 @@ async def _persist_settings() -> bool:
 
 async def restore_settings() -> None:
     """Restore channel and enabled state from the persistent database branch."""
-    global _settings
+    global _settings, _settings_restored
+    if _settings_restored:
+        return
     if not GITHUB_TOKEN:
+        _settings_restored = True
         return
     try:
         remote = await asyncio.to_thread(_github_load_settings)
         if remote is not None:
             _settings = remote
             _save_settings()
+        _settings_restored = True
     except Exception as error:
         print(f"AI chat settings restore failed: {type(error).__name__}: {error}", flush=True)
 
