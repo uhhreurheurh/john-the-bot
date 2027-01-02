@@ -18,6 +18,7 @@ from discord import app_commands
 
 from ai_provider_policy import (
     cooldown_seconds as _provider_cooldown_seconds,
+    gemini_chat_models as _gemini_chat_models,
     ready_candidates as _ready_provider_candidates,
 )
 
@@ -336,10 +337,9 @@ def _provider_configs() -> list[dict[str, object]]:
             "name": "Google Gemini",
             "key": gemini_key,
             "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-            "models": [
-                os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
-                "gemini-3.8-flash",
-            ],
+            "models": _gemini_chat_models(
+                os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+            ),
         })
 
     sambanova_key = os.getenv("SAMBANOVA_API_KEY", "").strip()
