@@ -4,6 +4,7 @@ from ai_provider_policy import (
     cooldown_seconds,
     gemini_chat_models,
     ready_candidates,
+    trident_catalog_chat_models,
     trident_chat_models,
 )
 
@@ -116,6 +117,29 @@ class ProviderPolicyTests(unittest.TestCase):
         )
         self.assertEqual(models[0], "grok-4.7")
         self.assertEqual(models[-2:], ["other-provider/model-a", "other-provider/model-b"])
+
+
+    def test_trident_catalog_parser_extracts_chat_ids_and_skips_embeddings(self):
+        self.assertEqual(
+            trident_catalog_chat_models({
+                "data": [
+                    {"id": "vendor/chat-a", "object": "model"},
+                    {"id": "vendor/embed-v1", "object": "model"},
+                    {"id": "vendor/chat-b", "type": "chat"},
+                    {"id": "vendor/vector", "modality": "embedding"},
+                    {"name": "missing-model-id"},
+                ]
+            }),
+            ["vendor/chat-a", "vendor/chat-b"],
+        )
+
+    def test_trident_catalog_parser_accepts_a_models_array(self):
+        self.assertEqual(
+            trident_catalog_chat_models({
+                "models": [{"id": "vendor/chat-c"}, {"id": "vendor/chat-c"}]
+            }),
+            ["vendor/chat-c"],
+        )
 
 if __name__ == "__main__":
     unittest.main()
