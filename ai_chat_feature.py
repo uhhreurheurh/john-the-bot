@@ -16,6 +16,11 @@ from pathlib import Path
 import discord
 from discord import app_commands
 
+from ai_provider_policy import (
+    cooldown_seconds as _provider_cooldown_seconds,
+    ready_candidates as _ready_provider_candidates,
+)
+
 from bot import (
     GITHUB_BRANCH,
     GITHUB_TOKEN,
@@ -33,11 +38,7 @@ _active_model = GROQ_MODEL
 # Current Groq models to try when the configured model is unavailable or rate-limited.
 GROQ_FALLBACK_MODELS = (
     "openai/gpt-oss-20b",
-    "llama-3.3-70b-versatile",
-    "llama-3.1-8b-instant",
     "qwen/qwen3.8-27b",
-    "meta-models/muse-spark-open",
-    "minimaxai/minimax-m2.7",
 )
 _active_groq_model = GROQ_MODEL
 SETTINGS_FILE = Path(__file__).with_name("ai_chat_settings.json")
@@ -55,16 +56,6 @@ _PROVIDER_TIMEOUT_SECONDS = 15
 def _provider_order(providers: list[dict[str, object]]) -> list[dict[str, object]]:
     """Prefer the last provider that actually answered, then retain configured order."""
     return sorted(providers, key=lambda provider: provider.get("name") != _active_provider)
-
-
-def _provider_cooldown_seconds(status_code: int | None = None) -> int:
-    if status_code in (401, 403):
-        return 300
-    if status_code == 429:
-        return 60
-    if status_code is not None and status_code >= 500:
-        return 20
-    return 30
 
 
 def _provider_is_cooling_down(provider: str, model: str, now: float | None = None) -> bool:
@@ -266,18 +257,8 @@ def _provider_configs() -> list[dict[str, object]]:
             "models": [GROQ_MODEL, *GROQ_FALLBACK_MODELS],
         })
 
-    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if gemini_key:
-        providers.append({
-            "name": "Google Gemini",
-            "key": gemini_key,
-            "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-            "models": [
-                os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
-                "gemini-3.5-flash-lite",
-            ],
-        })
-
+    # Keep OpenRouter's free-only router ahead of Gemini as the first cross-provider fallback.
+    # The router selects among free models internally, so no paid fallback is configured here.
     openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if openrouter_key:
         providers.append({
@@ -285,6 +266,18 @@ def _provider_configs() -> list[dict[str, object]]:
             "key": openrouter_key,
             "url": "https://openrouter.ai/api/v1/chat/completions",
             "models": [os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()],
+        })
+
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if gemini_key:
+        providers.append({
+            "name": "Google Gemini",
+            "key": gemini_key,
+            "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            "models": [
+                os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
+                "gemini-3.8-flash",
+            ],
         })
 
     sambanova_key = os.getenv("SAMBANOVA_API_KEY", "").strip()
@@ -327,18 +320,24 @@ def _request_ai(messages: list[dict[str, str]]) -> str:
         for provider in providers
         for model in provider["models"]
     ]
+    candidate_keys = [
+        (str(provider["name"]), model) for provider, model in candidates
+    ]
+    ready_keys = set(_ready_provider_candidates(
+        candidate_keys, _PROVIDER_COOLDOWNS, now=time.monotonic()
+    ))
     ready = [
         (provider, model) for provider, model in candidates
-        if not _provider_is_cooling_down(str(provider["name"]), model)
+        if (str(provider["name"]), model) in ready_keys
     ]
-    # If every route is cooling down, probe the one whose cooldown expires first.
-    if not ready and candidates:
-        ready = [min(
-            candidates,
-            key=lambda item: _PROVIDER_COOLDOWNS.get(
-                (str(item[0]["name"]), item[1]), 0.0
-            ),
-        )]
+    if not ready:
+        retry_in = max(1, int(min(
+            _PROVIDER_COOLDOWNS.get(key, time.monotonic())
+            for key in candidate_keys
+        ) - time.monotonic()))
+        raise RuntimeError(
+            f"All configured AI routes are cooling down; retry in about {retry_in} seconds."
+        )
 
     failures: list[str] = []
     for provider, model in ready:
@@ -367,7 +366,9 @@ def _request_ai(messages: list[dict[str, str]]) -> str:
         except urllib.error.HTTPError as error:
             detail = error.read().decode("utf-8", errors="replace")[:300]
             _PROVIDER_COOLDOWNS[(provider_name, model)] = (
-                time.monotonic() + _provider_cooldown_seconds(error.code)
+                time.monotonic() + _provider_cooldown_seconds(
+                    error.code, error.headers.get("Retry-After") if error.headers else None
+                )
             )
             failures.append(f"{provider_name}/{model}: HTTP {error.code}")
             print(
