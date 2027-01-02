@@ -340,7 +340,7 @@ def _provider_configs() -> list[dict[str, object]]:
             "key": trident_key,
             "url": "https://trident.ong/v1/chat/completions",
             "models": _trident_chat_models(
-                os.getenv("TRIDENT_MODEL", "DeepSeek-V4-Flash-Workspace").strip()
+                os.getenv("TRIDENT_MODEL", "abliterated-large-flash").strip()
             ),
         })
 
