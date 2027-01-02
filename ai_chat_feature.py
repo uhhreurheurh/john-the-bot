@@ -445,6 +445,18 @@ async def _answer_member(message: discord.Message) -> None:
             _history.setdefault(channel_id, []).append({"role": "assistant", "content": response})
         except Exception as error:
             print(f"AI chat reply failed: {type(error).__name__}: {error}", flush=True)
+            try:
+                await message.reply(
+                    "My AI providers are all acting up right now. Give me a minute and try again.",
+                    mention_author=False,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+            except discord.HTTPException as reply_error:
+                print(
+                    f"AI chat failure notice could not be sent: "
+                    f"{type(reply_error).__name__}: {reply_error}",
+                    flush=True,
+                )
 
 
 async def handle_message(message: discord.Message) -> None:
@@ -581,8 +593,13 @@ async def handle_prefix_command(message: discord.Message, parts: list[str]) -> b
     if action == "on":
         if not _channel_id():
             await message.reply("Set a channel first with ,ai channel #channel.", mention_author=False)
-        elif not GROQ_API_KEY:
-            await message.reply("AI chat needs the GROQ_API_KEY environment variable in Railway.", mention_author=False)
+        elif not _has_provider_key():
+            await message.reply(
+                "AI chat needs at least one provider key in Railway "
+                "(GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, "
+                "SAMBANOVA_API_KEY, or CEREBRAS_API_KEY).",
+                mention_author=False,
+            )
         else:
             _settings["enabled"] = True
             await _persist_settings()
@@ -619,8 +636,11 @@ async def ai_on(interaction: discord.Interaction):
     if not _channel_id():
         await interaction.response.send_message("Set a channel first with /ai channel.", ephemeral=True)
         return
-    if not GROQ_API_KEY:
-        await interaction.response.send_message("AI chat needs the GROQ_API_KEY environment variable in Railway.", ephemeral=True)
+    if not _has_provider_key():
+        await interaction.response.send_message(
+            "AI chat needs at least one provider API key configured in Railway.",
+            ephemeral=True,
+        )
         return
     _settings["enabled"] = True
     await _persist_settings()
