@@ -47,6 +47,34 @@ MAX_AI_GAP_SECONDS = 30 * 60
 MAX_UNPROMPTED_STREAK = 2
 MAX_HISTORY_MESSAGES = 12
 
+# Avoid repeatedly waiting on providers/models that have just failed.
+_PROVIDER_COOLDOWNS: dict[tuple[str, str], float] = {}
+_PROVIDER_TIMEOUT_SECONDS = 15
+
+
+def _provider_order(providers: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Prefer the last provider that actually answered, then retain configured order."""
+    return sorted(providers, key=lambda provider: provider.get("name") != _active_provider)
+
+
+def _provider_cooldown_seconds(status_code: int | None = None) -> int:
+    if status_code in (401, 403):
+        return 300
+    if status_code == 429:
+        return 60
+    if status_code is not None and status_code >= 500:
+        return 20
+    return 30
+
+
+def _provider_is_cooling_down(provider: str, model: str, now: float | None = None) -> bool:
+    until = _PROVIDER_COOLDOWNS.get((provider, model), 0.0)
+    current = time.monotonic() if now is None else now
+    if until <= current:
+        _PROVIDER_COOLDOWNS.pop((provider, model), None)
+        return False
+    return True
+
 SYSTEM_PROMPT = (
     "You're John, a regular in this Discord server. Your personality is bold, "
     "blunt, sarcastic, cocky, and properly mouthy. You're the friend in the group "
@@ -282,82 +310,110 @@ def _provider_configs() -> list[dict[str, object]]:
 
 def _request_ai(messages: list[dict[str, str]]) -> str:
     global _active_groq_model, _active_provider, _active_model
-    providers = _provider_configs()
+    providers = _provider_order(_provider_configs())
     if not providers:
         raise RuntimeError(
             "No AI provider API key is configured. Add GROQ_API_KEY, GEMINI_API_KEY, "
             "OPENROUTER_API_KEY, SAMBANOVA_API_KEY, or CEREBRAS_API_KEY in Railway."
         )
 
+    candidates = [
+        (provider, str(model))
+        for provider in providers
+        for model in provider["models"]
+    ]
+    ready = [
+        (provider, model) for provider, model in candidates
+        if not _provider_is_cooling_down(str(provider["name"]), model)
+    ]
+    # If every route is cooling down, probe the one whose cooldown expires first.
+    if not ready and candidates:
+        ready = [min(
+            candidates,
+            key=lambda item: _PROVIDER_COOLDOWNS.get(
+                (str(item[0]["name"]), item[1]), 0.0
+            ),
+        )]
+
     failures: list[str] = []
-    for provider in providers:
+    for provider, model in ready:
         provider_name = str(provider["name"])
-        for model in provider["models"]:
-            payload = json.dumps({
-                "model": model,
-                "messages": messages,
-                "temperature": 0.9,
-                "max_tokens": 320,
-            }).encode("utf-8")
-            request = urllib.request.Request(
-                str(provider["url"]),
-                data=payload,
-                headers={
-                    "Authorization": f"Bearer {provider['key']}",
-                    "Content-Type": "application/json",
-                    "User-Agent": "john-the-bot",
-                    **({"HTTP-Referer": "https://github.com/uhhreurheurh/john-the-bot",
-                        "X-Title": "John the Bot"} if provider_name == "OpenRouter" else {}),
-                },
-                method="POST",
+        payload = json.dumps({
+            "model": model,
+            "messages": messages,
+            "temperature": 0.9,
+            "max_tokens": 320,
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            str(provider["url"]),
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {provider['key']}",
+                "Content-Type": "application/json",
+                "User-Agent": "john-the-bot",
+                **({"HTTP-Referer": "https://github.com/uhhreurheurh/john-the-bot",
+                    "X-Title": "John the Bot"} if provider_name == "OpenRouter" else {}),
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=_PROVIDER_TIMEOUT_SECONDS) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode("utf-8", errors="replace")[:300]
+            _PROVIDER_COOLDOWNS[(provider_name, model)] = (
+                time.monotonic() + _provider_cooldown_seconds(error.code)
             )
-            try:
-                with urllib.request.urlopen(request, timeout=30) as response:
-                    result = json.loads(response.read().decode("utf-8"))
-            except urllib.error.HTTPError as error:
-                detail = error.read().decode("utf-8", errors="replace")[:300]
-                failures.append(f"{provider_name}/{model}: HTTP {error.code}")
-                print(
-                    f"AI provider {provider_name} model {model} returned HTTP "
-                    f"{error.code}; moving to the next fallback. {detail}",
-                    flush=True,
-                )
-                continue
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
-                failures.append(f"{provider_name}/{model}: {type(error).__name__}")
-                print(
-                    f"AI provider {provider_name} model {model} failed: "
-                    f"{type(error).__name__}: {error}; moving to the next fallback.",
-                    flush=True,
-                )
-                continue
-
-            choices = result.get("choices") or []
-            response_text = (
-                choices[0].get("message", {}).get("content", "")
-                if choices else ""
-            )
-            if not isinstance(response_text, str) or not response_text.strip():
-                failures.append(f"{provider_name}/{model}: empty response")
-                print(
-                    f"AI provider {provider_name} model {model} returned an empty response; "
-                    "moving to the next fallback.",
-                    flush=True,
-                )
-                continue
-
-            _active_provider = provider_name
-            _active_model = str(result.get("model") or model)
-            if provider_name == "Groq":
-                _active_groq_model = str(model)
+            failures.append(f"{provider_name}/{model}: HTTP {error.code}")
             print(
-                f"AI chat answered with {provider_name} model {_active_model}.",
+                f"AI provider {provider_name} model {model} returned HTTP "
+                f"{error.code}; cooling it down and trying the next route. {detail}",
                 flush=True,
             )
-            return response_text.strip()[:1800]
+            continue
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+            _PROVIDER_COOLDOWNS[(provider_name, model)] = (
+                time.monotonic() + _provider_cooldown_seconds()
+            )
+            failures.append(f"{provider_name}/{model}: {type(error).__name__}")
+            print(
+                f"AI provider {provider_name} model {model} failed: "
+                f"{type(error).__name__}: {error}; cooling it down and trying the next route.",
+                flush=True,
+            )
+            continue
+
+        choices = result.get("choices") or []
+        response_text = (
+            choices[0].get("message", {}).get("content", "")
+            if choices else ""
+        )
+        if not isinstance(response_text, str) or not response_text.strip():
+            _PROVIDER_COOLDOWNS[(provider_name, model)] = (
+                time.monotonic() + _provider_cooldown_seconds()
+            )
+            failures.append(f"{provider_name}/{model}: empty response")
+            print(
+                f"AI provider {provider_name} model {model} returned an empty response; "
+                "cooling it down and trying the next route.",
+                flush=True,
+            )
+            continue
+
+        _PROVIDER_COOLDOWNS.pop((provider_name, model), None)
+        _active_provider = provider_name
+        _active_model = str(result.get("model") or model)
+        if provider_name == "Groq":
+            _active_groq_model = model
+        print(
+            f"AI chat answered with {provider_name} model {_active_model}.",
+            flush=True,
+        )
+        return response_text.strip()[:1800]
 
     raise RuntimeError(
-        "All configured AI providers failed: " + "; ".join(failures[-12:])
+        "All configured AI providers failed or are cooling down: "
+        + "; ".join(failures[-12:])
     )
 
 async def _generate(messages: list[dict[str, str]]) -> str:
