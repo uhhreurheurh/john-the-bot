@@ -111,6 +111,7 @@ jobs:
           fake_target = SimpleNamespace(
               id=123456789012345678,
               display_name='Review Target',
+              display_avatar=SimpleNamespace(url='https://cdn.discordapp.com/embed/avatars/0.png'),
               guild=SimpleNamespace(get_member=lambda user_id: None),
           )
           star_view = reviews.StarView(fake_target, 234567890123456789)
