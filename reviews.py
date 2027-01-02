@@ -1601,12 +1601,11 @@ async def review(
         return
 
     await interaction.response.send_message(
-        "**select your star rating:**",
         view=StarView(
             target=user,
             reviewer_id=interaction.user.id,
         ),
-        ephemeral=False
+        ephemeral=False,
     )
 
 
