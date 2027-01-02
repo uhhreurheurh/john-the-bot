@@ -28,14 +28,14 @@ import blackjack as blackjack_feature
 
 
 ALLOWED_ROLE_IDS = {
-    1369748586753032294,
+    1306082718060384399,
     1341594605686358047,
 }
 REGISTRY_FILE = Path(__file__).with_name("custom_roles.json")
 SHARES_FILE = Path(__file__).with_name("custom_role_shares.json")
 MAX_SHARED_MEMBERS = 3
 # New custom roles are placed immediately above this existing server role.
-CUSTOM_ROLE_ANCHOR_ROLE_ID = 1560403641620365312
+CUSTOM_ROLE_ANCHOR_ROLE_ID = 1354259084114661509
 # Never let custom-role commands touch staff roles, even if the persisted
 # registry is stale or corrupted. Keep this list in sync with the server's
 # staff hierarchy.
@@ -1650,15 +1650,15 @@ async def _send_interaction_response(
     *,
     followup: bool = False,
 ) -> None:
-    embed = _response_embed(message)
+    view = _response_view(message)
     if followup or interaction.response.is_done():
-        await interaction.followup.send(embed=embed, ephemeral=False)
+        await interaction.followup.send(view=view, ephemeral=False)
     else:
-        await interaction.response.send_message(embed=embed, ephemeral=False)
+        await interaction.response.send_message(view=view, ephemeral=False)
 
 
-def _response_embed(message: str) -> discord.Embed:
-    """Format custom-role command replies as embeds without a title."""
+def _response_view(message: str) -> discord.ui.LayoutView:
+    """Build a compact Components V2 response for custom-role commands."""
     lowered = message.lower()
     if message.startswith(("❌", "⛔")) or "failed" in lowered or "error" in lowered:
         color = discord.Colour.red()
@@ -1666,8 +1666,13 @@ def _response_embed(message: str) -> discord.Embed:
         color = discord.Colour.dark_grey()
     else:
         color = discord.Colour.from_rgb(212, 179, 195)
-    return discord.Embed(description=message, colour=color)
 
+    view = discord.ui.LayoutView(timeout=None)
+    container = discord.ui.Container(accent_color=color)
+    content = message if len(message) <= 3_950 else message[:3_947] + "..."
+    container.add_item(discord.ui.TextDisplay(content=f"## Custom Role\n{content}"))
+    view.add_item(container)
+    return view
 
 async def _run_slash(
     interaction: discord.Interaction,
@@ -1952,9 +1957,28 @@ async def handle_prefix(message: discord.Message) -> bool:
     elif action == "remove":
         operation = _remove_role
         args = ()
+    elif action in {"", "help"}:
+        help_text = (
+            "## Commands\n"
+            "`,cr create [name]` — create your role\n"
+            "`,cr color <name or #HEX>` — change its color\n"
+            "`,cr random` — choose a random color\n"
+            "`,cr rename <name>` — rename your role\n"
+            "`,cr icon <emoji or image URL>` — set its icon\n"
+            "`,cr remove` — delete your role\n\n"
+            "## Sharing\n"
+            "`,cr share <username or user ID>` — share your role\n"
+            "`,cr share` — list members with access\n"
+            "`,cr unshare <username or user ID>` — revoke access\n"
+            "`,cr share remove @role` — leave a shared role\n\n"
+            "Colors accept names (including multi-word names) or hex, e.g. `#FF00FF`. "
+            "You can share with up to 3 members."
+        )
+        await message.reply(view=_response_view(help_text), mention_author=False)
+        return True
     else:
         await message.reply(
-            "Custom role commands: ,cr create, color, random, rename, icon, remove, share, and unshare. Use ,cr share <username or user ID> to share your role, ,cr share to list members, ,cr unshare <username or user ID> to revoke access, or ,cr share remove @role to leave a shared role. Colors accept names or hex (#FF00FF).",
+            view=_response_view("Unknown command. Use `,cr help` to see the custom-role commands."),
             mention_author=False,
         )
         return True
@@ -1973,5 +1997,5 @@ async def handle_prefix(message: discord.Message) -> bool:
     except Exception as error:
         response = f"❌ The custom role action failed: {type(error).__name__}: {error}"
 
-    await message.reply(embed=_response_embed(response), mention_author=False)
+    await message.reply(view=_response_view(response), mention_author=False)
     return True
