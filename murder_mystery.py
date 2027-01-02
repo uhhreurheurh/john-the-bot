@@ -116,7 +116,7 @@ def _player_list(game: MurderGame) -> str:
 
 def _lobby_content(game: MurderGame) -> str:
     players = "\n".join(
-        f"{'🟢' if uid in game.alive else '⚫'} {member.mention}"
+        f"🟢 {member.mention}"
         for uid, member in game.players.items()
     ) or "_Waiting for the first player…_"
     return (
@@ -486,10 +486,11 @@ class StatusButton(discord.ui.Button):
         if not game:
             await interaction.response.send_message("This game has ended.", ephemeral=True)
             return
-        await interaction.response.send_message(
-            f"**Round:** {game.round_number}\n**Alive:** {len(game.alive)}\n**Votes cast:** {len(game.votes)}/{len(game.alive)}\n**Your role:** {game.roles.get(interaction.user.id, 'Not a player')}",
-            ephemeral=True,
-        )
+        status = discord.ui.LayoutView(timeout=60)
+        status.add_item(discord.ui.Container(discord.ui.TextDisplay(
+            f"## Game status\n**Round:** {game.round_number}\n**Alive:** {len(game.alive)}\n**Votes cast:** {len(game.votes)}/{len(game.alive)}\n**Your role:** {game.roles.get(interaction.user.id, 'Not a player')}"
+        )))
+        await interaction.response.send_message(view=status, ephemeral=True)
 
 
 class RoundView(discord.ui.LayoutView):
