@@ -16,6 +16,8 @@ import urllib.parse
 import urllib.request
 import sys
 
+from message_deduplication import claim_message_once
+
 # When Railway executes this file as bot.py, Python names the running module
 # "__main__". The feature modules import "bot", so alias the running module
 # before they are imported to prevent Python from creating a second bot module.
@@ -1194,6 +1196,10 @@ async def resolve_textify_prefix_target(message: discord.Message) -> discord.Mem
     return None
 
 
+# Repeated delivery of one Discord gateway event must not execute handlers twice.
+_processed_discord_message_ids: dict[int, None] = {}
+
+
 @bot.event
 async def on_message(message: discord.Message):
     """Handle comma-prefix commands and automatic UWU replacement.
@@ -1216,6 +1222,10 @@ async def on_message(message: discord.Message):
                 f"{message.guild.id}, channel {message.channel.id}, "
                 f"message {message.id}: {type(error).__name__}: {error}"
             )
+        return
+
+    # Prevent one Discord message event from running prefix handlers more than once.
+    if not claim_message_once(message.id, _processed_discord_message_ids):
         return
 
     proxy_message = is_proxy_bot_message(message)
