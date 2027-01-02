@@ -28,6 +28,13 @@ from bot import (
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+# Try these automatically if the configured model hits a Groq 429 rate limit.
+GROQ_FALLBACK_MODELS = (
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+    "openai/gpt-oss-20b",
+)
+_active_groq_model = GROQ_MODEL
 SETTINGS_FILE = Path(__file__).with_name("ai_chat_settings.json")
 IDLE_SECONDS = 15 * 60
 MIN_AI_GAP_SECONDS = 15 * 60
@@ -186,33 +193,55 @@ def _channel_id() -> int | None:
 
 
 def _request_groq(messages: list[dict[str, str]]) -> str:
+    global _active_groq_model
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is not configured in Railway.")
-    payload = json.dumps({
-        "model": GROQ_MODEL,
-        "messages": messages,
-        "temperature": 0.9,
-        "max_tokens": 180,
-    }).encode("utf-8")
-    request = urllib.request.Request(
-        "https://api.groq.com/openai/v1/chat/completions",
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {GROQ_API_KEY}",
-            "Content-Type": "application/json",
-            "User-Agent": "john-the-bot",
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=25) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")[:300]
-        raise RuntimeError(f"Groq API returned HTTP {error.code}: {detail}") from error
-    choices = result.get("choices") or []
-    text = choices[0].get("message", {}).get("content", "") if choices else ""
-    return str(text).strip()[:1800]
+
+    # Start with the configured/current model, then try each distinct fallback.
+    models = [_active_groq_model]
+    models.extend(model for model in GROQ_FALLBACK_MODELS if model not in models)
+    last_rate_limit: RuntimeError | None = None
+
+    for model in models:
+        payload = json.dumps({
+            "model": model,
+            "messages": messages,
+            "temperature": 0.9,
+            "max_tokens": 180,
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            "https://api.groq.com/openai/v1/chat/completions",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {GROQ_API_KEY}",
+                "Content-Type": "application/json",
+                "User-Agent": "john-the-bot",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode("utf-8", errors="replace")[:300]
+            failure = RuntimeError(f"Groq API returned HTTP {error.code}: {detail}")
+            if error.code == 429:
+                last_rate_limit = failure
+                print(
+                    f"Groq model {model} is rate-limited; trying the next fallback.",
+                    flush=True,
+                )
+                continue
+            raise failure from error
+
+        choices = result.get("choices") or []
+        response_text = choices[0].get("message", {}).get("content", "") if choices else ""
+        _active_groq_model = model
+        if model != GROQ_MODEL:
+            print(f"AI chat automatically switched to Groq model {model}.", flush=True)
+        return str(response_text).strip()[:1800]
+
+    raise last_rate_limit or RuntimeError("No available Groq model succeeded.")
 
 
 async def _generate(messages: list[dict[str, str]]) -> str:
