@@ -114,49 +114,41 @@ def _player_list(game: MurderGame) -> str:
     )
 
 
-def _lobby_embed(game: MurderGame) -> discord.Embed:
-    embed = discord.Embed(
-        title=f"🕵️ Murder Mystery: {game.case_name}",
-        description=(
-            "A crime has taken place. Gather your friends, join the lobby, "
-            "and see if you can uncover the murderer.\n\n"
-            f"**Players ({len(game.players)}/{MAX_PLAYERS})**\n{_player_list(game)}"
-        ),
-        color=discord.Color.dark_purple(),
+def _lobby_content(game: MurderGame) -> str:
+    players = "\n".join(
+        f"{'🟢' if uid in game.alive else '⚫'} {member.mention}"
+        for uid, member in game.players.items()
+    ) or "_Waiting for the first player…_"
+    return (
+        f"# 🕵️ Murder Mystery\n## {game.case_name}\n"
+        "A crime has taken place. Gather your friends and uncover the murderer.\n\n"
+        "---\n"
+        f"### Players · {len(game.players)}/{MAX_PLAYERS}\n{players}\n\n"
+        "---\n### How to play\n"
+        "Join the lobby, then the host starts the investigation. Use the Join Game button or /murder join.\n\n"
+        f"-# At least {MIN_PLAYERS} players are required · Maximum {MAX_PLAYERS}"
     )
-    embed.add_field(name="How to play", value="Join with the button or `/murder join`. The host starts with **Begin Game** or `/murder begin`.", inline=False)
-    embed.set_footer(text=f"At least {MIN_PLAYERS} players are required.")
-    return embed
 
 
-def _round_embed(game: MurderGame, message: str | None = None) -> discord.Embed:
-    embed = discord.Embed(
-        title=f"🔎 {game.case_name} — Round {game.round_number}",
-        description=(
-            (message + "\n\n" if message else "")
-            + f"**Players still alive ({len(game.alive)})**\n"
-            + _player_list(game)
-            + f"\n\n**Evidence discovered:** {len(game.clues)}"
-        ),
-        color=discord.Color.dark_red(),
-    )
+def _round_content(game: MurderGame, message: str | None = None) -> str:
+    parts = [f"# 🔎 {game.case_name}", f"## Round {game.round_number}"]
+    if message:
+        parts.append(message)
+    parts.extend([f"### Players alive · {len(game.alive)}", _player_list(game), f"**Evidence discovered:** {len(game.clues)}"])
     if game.clues:
-        embed.add_field(name="Public evidence", value="\n".join(f"• {c}" for c in game.clues[-4:]), inline=False)
-    embed.set_footer(text="Investigate privately, then cast your vote.")
-    return embed
+        parts.append("### Public evidence\n" + "\n".join(f"• {clue}" for clue in game.clues[-4:]))
+    parts.append("-# Investigate privately, then cast your vote.")
+    return "\n\n".join(parts)[:4000]
 
 
 async def _finish_game(game: MurderGame, channel: discord.abc.Messageable, winner: str, reason: str):
     game.phase = "finished"
     murderer_id = next((uid for uid, role in game.roles.items() if role == "Murderer"), None)
     murderer = game.players.get(murderer_id) if murderer_id else None
-    embed = discord.Embed(
-        title=f"🏁 {winner} win!",
-        description=f"{reason}\n\n**The murderer was:** {murderer.mention if murderer else 'Unknown'}",
-        color=discord.Color.green() if winner == "The Innocents" else discord.Color.dark_red(),
-    )
-    embed.add_field(name="Final survivors", value=_player_list(game), inline=False)
-    await channel.send(embed=embed)
+    result = f"# 🏁 {winner} win!\n{reason}\n\n**The murderer was:** {murderer.mention if murderer else 'Unknown'}\n\n### Final survivors\n{_player_list(game)}"
+    finished = discord.ui.LayoutView(timeout=60)
+    finished.add_item(discord.ui.Container(discord.ui.TextDisplay(result[:4000])))
+    await channel.send(view=finished)
     games.pop(game.channel_id, None)
 
 
@@ -207,9 +199,8 @@ async def _start_game(interaction: discord.Interaction, game: MurderGame):
     )
     dm_failures = [mention for mention in dm_results if mention]
 
-    view = RoundView(game)
-    opening_embed = _round_embed(game, "The investigation begins. Check your DMs for your secret role.")
-    await interaction.edit_original_response(embed=opening_embed, view=view)
+    view = RoundView(game, "The investigation begins. Check your DMs for your secret role.")
+    await interaction.edit_original_response(content=None, embed=None, view=view)
     if dm_failures:
         await interaction.followup.send(
             "I couldn't DM these players their secret roles: " + ", ".join(dm_failures)
@@ -254,10 +245,7 @@ async def _resolve_votes(game: MurderGame, channel: discord.abc.Messageable):
 
     # The Murderer gets a separate private kill action. Voting never silently
     # eliminates a second player.
-    await channel.send(
-        embed=_round_embed(game, f"{result}\\nRound {game.round_number} begins."),
-        view=RoundView(game),
-    )
+    await channel.send(view=RoundView(game, f"{result}\\nRound {game.round_number} begins."))
 
 
 class JoinButton(discord.ui.Button):
@@ -279,7 +267,9 @@ class JoinButton(discord.ui.Button):
             await interaction.response.send_message("This game is full.", ephemeral=True)
             return
         game.players[interaction.user.id] = interaction.user
-        await interaction.response.edit_message(embed=_lobby_embed(game), view=self.view)
+        updated_view = LobbyView(game)
+        updated_view.message_id = interaction.message.id
+        await interaction.response.edit_message(view=updated_view)
 
 
 class StartButton(discord.ui.Button):
@@ -294,11 +284,11 @@ class StartButton(discord.ui.Button):
         await _start_game(interaction, game)
 
 
-class LobbyView(discord.ui.View):
-    def __init__(self):
+class LobbyView(discord.ui.LayoutView):
+    def __init__(self, game: MurderGame):
         super().__init__(timeout=LOBBY_TIMEOUT)
-        self.add_item(JoinButton())
-        self.add_item(StartButton())
+        self.add_item(discord.ui.Container(discord.ui.TextDisplay(_lobby_content(game))))
+        self.add_item(discord.ui.ActionRow(JoinButton(), StartButton()))
 
     async def on_timeout(self):
         for game in list(games.values()):
@@ -432,9 +422,9 @@ class KillSelect(discord.ui.Select):
         channel = interaction.channel
         if channel is None:
             return
-        await channel.send(
-            embed=_round_embed(game, f"☠️ **{victim.display_name}** was found eliminated during the night.")
-        )
+        notice = discord.ui.LayoutView(timeout=60)
+        notice.add_item(discord.ui.Container(discord.ui.TextDisplay(f"## ☠️ Player eliminated\n**{victim.display_name}** was found during the night.")))
+        await channel.send(view=notice)
 
         murderer_id = next(uid for uid, role in game.roles.items() if role == "Murderer")
         if murderer_id not in game.alive:
@@ -447,10 +437,7 @@ class KillSelect(discord.ui.Select):
         game.round_number += 1
         game.votes.clear()
         game.killed_this_round = False
-        await channel.send(
-            embed=_round_embed(game, f"Round {game.round_number} begins. Investigate and vote again."),
-            view=RoundView(game),
-        )
+        await channel.send(view=RoundView(game, f"Round {game.round_number} begins. Investigate and vote again."))
 
 
 class KillView(discord.ui.View):
@@ -505,13 +492,11 @@ class StatusButton(discord.ui.Button):
         )
 
 
-class RoundView(discord.ui.View):
-    def __init__(self, game: MurderGame):
+class RoundView(discord.ui.LayoutView):
+    def __init__(self, game: MurderGame, message: str | None = None):
         super().__init__(timeout=GAME_TIMEOUT)
-        self.add_item(InvestigateButton())
-        self.add_item(VoteButton())
-        self.add_item(KillButton())
-        self.add_item(StatusButton())
+        self.add_item(discord.ui.Container(discord.ui.TextDisplay(_round_content(game, message))))
+        self.add_item(discord.ui.ActionRow(InvestigateButton(), VoteButton(), KillButton(), StatusButton()))
 
 
 murder_group = app_commands.Group(name="murder", description="Play a button-driven Murder Mystery game.")
@@ -531,8 +516,8 @@ async def murder_start(interaction: discord.Interaction):
     if isinstance(interaction.user, discord.Member):
         game.players[interaction.user.id] = interaction.user
     games[interaction.channel_id] = game
-    view = LobbyView()
-    await interaction.response.send_message(embed=_lobby_embed(game), view=view)
+    view = LobbyView(game)
+    await interaction.response.send_message(view=view)
     game.message = await interaction.original_response()
     view.message_id = game.message.id
 
@@ -556,7 +541,9 @@ async def murder_join(interaction: discord.Interaction):
     game.players[interaction.user.id] = interaction.user
     await interaction.response.send_message("You joined the Murder Mystery lobby.", ephemeral=True)
     if game.message:
-        await game.message.edit(embed=_lobby_embed(game))
+        updated_view = LobbyView(game)
+        updated_view.message_id = game.message.id
+        await game.message.edit(view=updated_view)
 
 
 @murder_group.command(name="begin", description="Start the lobby you created.")
@@ -577,7 +564,7 @@ async def murder_status(interaction: discord.Interaction):
         await interaction.response.send_message("There isn't a game in this channel.", ephemeral=True)
         return
     if game.phase == "lobby":
-        await interaction.response.send_message(embed=_lobby_embed(game), ephemeral=True)
+        await interaction.response.send_message(view=LobbyView(game), ephemeral=True)
     else:
         role = game.roles.get(interaction.user.id, "Not a player")
         await interaction.response.send_message(
