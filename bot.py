@@ -5137,6 +5137,7 @@ async def on_ready():
             user_blacklists_synced = True
 
 
+    await ai_chat_feature.restore_settings()
     ai_chat_feature.start_worker()
 
     # Purchased custom-role access is temporary; keep expired user IDs out of
