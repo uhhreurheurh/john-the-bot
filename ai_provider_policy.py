@@ -33,12 +33,31 @@ TRIDENT_CHAT_MODELS = (
 )
 
 
-def trident_chat_models(primary_model: str | None) -> list[str]:
-    """Allow only explicitly catalogued abliterated and Grok Trident chat models."""
+def trident_chat_models(
+    primary_model: str | None,
+    available_models: list[str] | None = None,
+) -> list[str]:
+    """Prefer approved Trident models, then use other catalogued chat models as backups."""
     selected = primary_model.strip() if isinstance(primary_model, str) else ""
     if selected not in TRIDENT_CHAT_MODELS:
         selected = TRIDENT_CHAT_MODELS[0]
-    return [selected, *(model for model in TRIDENT_CHAT_MODELS if model != selected)]
+
+    preferred = [selected, *(model for model in TRIDENT_CHAT_MODELS if model != selected)]
+    fallbacks: list[str] = []
+    for candidate in available_models or []:
+        if not isinstance(candidate, str):
+            continue
+        model = candidate.strip()
+        normalized = model.casefold()
+        if (
+            not model
+            or model in preferred
+            or "embed" in normalized
+            or model in fallbacks
+        ):
+            continue
+        fallbacks.append(model)
+    return [*preferred, *fallbacks]
 
 
 def cooldown_seconds(
