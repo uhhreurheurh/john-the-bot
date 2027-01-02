@@ -1,0 +1,294 @@
+"""Idle small-talk assistant for John the Bot (Groq API)."""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import random
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import discord
+from discord import app_commands
+
+from bot import MAIN_SERVER, bot, tree
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+SETTINGS_FILE = Path(__file__).with_name("ai_chat_settings.json")
+IDLE_SECONDS = 15 * 60
+MIN_AI_GAP_SECONDS = 15 * 60
+MAX_AI_GAP_SECONDS = 30 * 60
+MAX_UNPROMPTED_STREAK = 2
+MAX_HISTORY_MESSAGES = 12
+
+SYSTEM_PROMPT = (
+    "You are John, a friendly, funny, casual member of a Discord community. "
+    "Talk naturally and briefly, like a real community participant. Be welcoming, "
+    "avoid forced slang, don't repeat yourself, don't claim to be human, and never "
+    "pretend to have personal experiences. Keep replies concise (usually one or two "
+    "sentences). Do not use @everyone or @here, and do not mention that the channel "
+    "is inactive unless someone directly asks."
+)
+
+_settings: dict[str, object] = {"enabled": False, "channel_id": None}
+_last_human_activity: dict[int, float] = {}
+_last_ai_message: dict[int, float] = {}
+_unprompted_streak: dict[int, int] = {}
+_history: dict[int, list[dict[str, str]]] = {}
+_channel_locks: dict[int, asyncio.Lock] = {}
+_worker_task: asyncio.Task | None = None
+
+
+def _load_settings() -> None:
+    global _settings
+    try:
+        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            _settings = {
+                "enabled": bool(data.get("enabled", False)),
+                "channel_id": int(data["channel_id"]) if data.get("channel_id") else None,
+            }
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        pass
+
+
+def _save_settings() -> None:
+    try:
+        SETTINGS_FILE.write_text(json.dumps(_settings, indent=2) + "\n", encoding="utf-8")
+    except OSError as error:
+        print(f"AI chat settings save failed: {type(error).__name__}: {error}", flush=True)
+
+
+_load_settings()
+
+
+def _is_manager(member: discord.abc.User) -> bool:
+    permissions = getattr(member, "guild_permissions", None)
+    return bool(permissions and (permissions.administrator or permissions.manage_guild))
+
+
+def _channel_id() -> int | None:
+    value = _settings.get("channel_id")
+    return int(value) if value else None
+
+
+def _request_groq(messages: list[dict[str, str]]) -> str:
+    if not GROQ_API_KEY:
+        raise RuntimeError("GROQ_API_KEY is not configured in Railway.")
+    payload = json.dumps({
+        "model": GROQ_MODEL,
+        "messages": messages,
+        "temperature": 0.9,
+        "max_tokens": 180,
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        "https://api.groq.com/openai/v1/chat/completions",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {GROQ_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": "john-the-bot",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=25) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"Groq API returned HTTP {error.code}: {detail}") from error
+    choices = result.get("choices") or []
+    text = choices[0].get("message", {}).get("content", "") if choices else ""
+    return str(text).strip()[:1800]
+
+
+async def _generate(messages: list[dict[str, str]]) -> str:
+    return await asyncio.to_thread(_request_groq, messages)
+
+
+def _conversation_messages(channel_id: int, instruction: str | None = None) -> list[dict[str, str]]:
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages.extend(_history.get(channel_id, [])[-MAX_HISTORY_MESSAGES:])
+    if instruction:
+        messages.append({"role": "user", "content": instruction})
+    return messages
+
+
+async def _answer_member(message: discord.Message) -> None:
+    channel_id = message.channel.id
+    lock = _channel_locks.setdefault(channel_id, asyncio.Lock())
+    async with lock:
+        try:
+            response = await _generate(_conversation_messages(channel_id))
+            if not response:
+                return
+            await message.reply(
+                response,
+                mention_author=False,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+            _last_ai_message[channel_id] = time.monotonic()
+            _unprompted_streak[channel_id] = 0
+            _history.setdefault(channel_id, []).append({"role": "assistant", "content": response})
+        except Exception as error:
+            print(f"AI chat reply failed: {type(error).__name__}: {error}", flush=True)
+
+
+async def handle_message(message: discord.Message) -> None:
+    """Track member activity and answer direct replies/mentions in the configured channel."""
+    if (
+        message.guild is None
+        or message.guild.id != MAIN_SERVER
+        or message.author.bot
+        or message.webhook_id is not None
+        or message.channel.id != _channel_id()
+    ):
+        return
+    if not isinstance(message.channel, (discord.TextChannel, discord.Thread)):
+        return
+
+    now = time.monotonic()
+    _last_human_activity[message.channel.id] = now
+    _unprompted_streak[message.channel.id] = 0
+
+    content = (message.content or "").strip()
+    if content and not content.startswith(","):
+        _history.setdefault(message.channel.id, []).append({
+            "role": "user",
+            "content": f"{message.author.display_name}: {content[:1000]}",
+        })
+        _history[message.channel.id] = _history[message.channel.id][-MAX_HISTORY_MESSAGES:]
+
+    if not bool(_settings.get("enabled")) or not GROQ_API_KEY:
+        return
+
+    replied_to_bot = False
+    if message.reference and isinstance(message.reference.resolved, discord.Message):
+        replied_to_bot = message.reference.resolved.author.id == (bot.user.id if bot.user else 0)
+    mentioned_bot = bot.user is not None and bot.user in message.mentions
+    if (replied_to_bot or mentioned_bot) and content and not content.startswith(","):
+        await _answer_member(message)
+
+
+async def _idle_worker() -> None:
+    await bot.wait_until_ready()
+    while not bot.is_closed():
+        try:
+            channel_id = _channel_id()
+            if bool(_settings.get("enabled")) and GROQ_API_KEY and channel_id:
+                channel = bot.get_channel(channel_id)
+                if isinstance(channel, (discord.TextChannel, discord.Thread)):
+                    now = time.monotonic()
+                    last_human = _last_human_activity.get(channel_id, now)
+                    last_ai = _last_ai_message.get(channel_id, 0.0)
+                    gap = random.randint(MIN_AI_GAP_SECONDS, MAX_AI_GAP_SECONDS)
+                    if (
+                        now - last_human >= IDLE_SECONDS
+                        and now - last_ai >= gap
+                        and _unprompted_streak.get(channel_id, 0) < MAX_UNPROMPTED_STREAK
+                    ):
+                        lock = _channel_locks.setdefault(channel_id, asyncio.Lock())
+                        async with lock:
+                            now = time.monotonic()
+                            if now - _last_human_activity.get(channel_id, now) >= IDLE_SECONDS:
+                                response = await _generate(_conversation_messages(
+                                    channel_id,
+                                    "Start a fresh, light conversation with one natural "
+                                    "question or interesting thought. Do not say hello generically.",
+                                ))
+                                if response:
+                                    await channel.send(
+                                        response,
+                                        allowed_mentions=discord.AllowedMentions.none(),
+                                    )
+                                    _last_ai_message[channel_id] = time.monotonic()
+                                    _unprompted_streak[channel_id] = (
+                                        _unprompted_streak.get(channel_id, 0) + 1
+                                    )
+                                    _history.setdefault(channel_id, []).append({
+                                        "role": "assistant",
+                                        "content": response,
+                                    })
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            print(f"AI idle-chat worker failed: {type(error).__name__}: {error}", flush=True)
+            await asyncio.sleep(30)
+
+
+def start_worker() -> None:
+    global _worker_task
+    if _worker_task is None or _worker_task.done():
+        _worker_task = asyncio.create_task(_idle_worker())
+
+
+def _status_text() -> str:
+    channel_id = _channel_id()
+    channel_text = f"<#{channel_id}>" if channel_id else "Not configured"
+    enabled = bool(_settings.get("enabled"))
+    api_status = "API key configured" if GROQ_API_KEY else "Missing GROQ_API_KEY"
+    state = "Enabled" if enabled else "Disabled"
+    return (
+        f"**AI chat:** {state}\n"
+        f"**Channel:** {channel_text}\n"
+        f"**Provider:** Groq ({GROQ_MODEL}) — {api_status}\n"
+        f"**Idle trigger:** 15 minutes; random starter every 15–30 minutes."
+    )
+
+
+ai_group = app_commands.Group(name="ai", description="Manage John the Bot's idle AI chat.")
+
+
+@ai_group.command(name="on", description="Enable idle AI conversation in the configured channel.")
+async def ai_on(interaction: discord.Interaction):
+    if interaction.guild_id != MAIN_SERVER or not _is_manager(interaction.user):
+        await interaction.response.send_message("Only server managers can change AI chat settings.", ephemeral=True)
+        return
+    if not _channel_id():
+        await interaction.response.send_message("Set a channel first with /ai channel.", ephemeral=True)
+        return
+    if not GROQ_API_KEY:
+        await interaction.response.send_message("AI chat needs the GROQ_API_KEY environment variable in Railway.", ephemeral=True)
+        return
+    _settings["enabled"] = True
+    _save_settings()
+    await interaction.response.send_message("AI idle chat is now **enabled**.", ephemeral=True)
+
+
+@ai_group.command(name="off", description="Disable idle AI conversation.")
+async def ai_off(interaction: discord.Interaction):
+    if interaction.guild_id != MAIN_SERVER or not _is_manager(interaction.user):
+        await interaction.response.send_message("Only server managers can change AI chat settings.", ephemeral=True)
+        return
+    _settings["enabled"] = False
+    _save_settings()
+    await interaction.response.send_message("AI idle chat is now **disabled**.", ephemeral=True)
+
+
+@ai_group.command(name="status", description="Show AI chat settings and connection status.")
+async def ai_status(interaction: discord.Interaction):
+    if interaction.guild_id != MAIN_SERVER:
+        await interaction.response.send_message("This command is only available in the main server.", ephemeral=True)
+        return
+    await interaction.response.send_message(_status_text(), ephemeral=True)
+
+
+@ai_group.command(name="channel", description="Choose the channel where idle AI chat can talk.")
+@app_commands.describe(channel="The text channel for AI conversation")
+async def ai_channel(interaction: discord.Interaction, channel: discord.TextChannel):
+    if interaction.guild_id != MAIN_SERVER or not _is_manager(interaction.user):
+        await interaction.response.send_message("Only server managers can change AI chat settings.", ephemeral=True)
+        return
+    if channel.guild.id != MAIN_SERVER:
+        await interaction.response.send_message("Choose a channel in the main server.", ephemeral=True)
+        return
+    _settings["channel_id"] = channel.id
+    _save_settings()
+    await interaction.response.send_message(f"AI chat channel set to {channel.mention}.", ephemeral=True)
+
+
+tree.add_command(ai_group)
