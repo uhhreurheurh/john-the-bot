@@ -131,3 +131,25 @@ def cooldown_seconds(
 def ready_candidates(candidates, cooldowns, *, now: float):
     """Return only routes whose cooldown has expired; never probe a cooling route."""
     return [candidate for candidate in candidates if cooldowns.get(candidate, 0.0) <= now]
+
+
+def order_providers(
+    providers: list[dict[str, object]],
+    *,
+    preferred_provider: str | None = None,
+    active_provider: str | None = None,
+) -> list[dict[str, object]]:
+    """Put an explicitly preferred configured provider first, else the last active one."""
+    configured_names = {
+        str(provider.get("name", "")).casefold()
+        for provider in providers
+    }
+    preferred = preferred_provider.strip() if isinstance(preferred_provider, str) else ""
+    active = active_provider.strip() if isinstance(active_provider, str) else ""
+    target = preferred if preferred.casefold() in configured_names else active
+    if target.casefold() not in configured_names:
+        return list(providers)
+    return sorted(
+        providers,
+        key=lambda provider: str(provider.get("name", "")).casefold() != target.casefold(),
+    )

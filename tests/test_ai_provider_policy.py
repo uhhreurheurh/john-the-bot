@@ -3,6 +3,7 @@ import unittest
 from ai_provider_policy import (
     cooldown_seconds,
     gemini_chat_models,
+    order_providers,
     ready_candidates,
     trident_catalog_chat_models,
     trident_chat_models,
@@ -140,6 +141,35 @@ class ProviderPolicyTests(unittest.TestCase):
             }),
             ["vendor/chat-c"],
         )
+
+    def test_configured_provider_preference_overrides_last_active_provider(self):
+        providers = [
+            {"name": "Groq"},
+            {"name": "OpenRouter"},
+            {"name": "Trident"},
+        ]
+        ordered = order_providers(
+            providers,
+            preferred_provider="Trident",
+            active_provider="OpenRouter",
+        )
+        self.assertEqual(
+            [provider["name"] for provider in ordered],
+            ["Trident", "Groq", "OpenRouter"],
+        )
+
+    def test_unknown_configured_preference_falls_back_to_last_active_provider(self):
+        providers = [{"name": "Groq"}, {"name": "OpenRouter"}, {"name": "Trident"}]
+        ordered = order_providers(
+            providers,
+            preferred_provider="NotConfigured",
+            active_provider="OpenRouter",
+        )
+        self.assertEqual(
+            [provider["name"] for provider in ordered],
+            ["OpenRouter", "Groq", "Trident"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

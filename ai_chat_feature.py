@@ -19,6 +19,7 @@ from discord import app_commands
 from ai_provider_policy import (
     cooldown_seconds as _provider_cooldown_seconds,
     gemini_chat_models as _gemini_chat_models,
+    order_providers as _ordered_provider_candidates,
     ready_candidates as _ready_provider_candidates,
     trident_catalog_chat_models as _trident_catalog_chat_models,
     trident_chat_models as _trident_chat_models,
@@ -61,8 +62,12 @@ _TRIDENT_MODEL_CATALOG_RETRY_SECONDS = 60
 
 
 def _provider_order(providers: list[dict[str, object]]) -> list[dict[str, object]]:
-    """Prefer the last provider that actually answered, then retain configured order."""
-    return sorted(providers, key=lambda provider: provider.get("name") != _active_provider)
+    """Honor an explicit provider preference, otherwise prefer the last successful provider."""
+    return _ordered_provider_candidates(
+        providers,
+        preferred_provider=os.getenv("AI_PREFERRED_PROVIDER", "").strip(),
+        active_provider=_active_provider,
+    )
 
 
 def _provider_is_cooling_down(provider: str, model: str, now: float | None = None) -> bool:
@@ -766,11 +771,17 @@ def _status_text() -> str:
     enabled = bool(_settings.get("enabled"))
     configured = [str(p["name"]) for p in _provider_configs()]
     api_status = ", ".join(configured) if configured else "No provider API keys configured"
+    configured_preference = os.getenv("AI_PREFERRED_PROVIDER", "").strip()
+    preferred = next(
+        (name for name in configured if name.casefold() == configured_preference.casefold()),
+        "Automatic (last successful provider)",
+    )
     state = "Enabled" if enabled else "Disabled"
     return (
         f"**AI chat:** {state}\n"
         f"**Channel:** {channel_text}\n"
         f"**Providers:** {api_status}\n"
+        f"**Preferred:** {preferred}\n"
         f"**Active:** {_active_provider} ({_active_model}) — automatic provider/model fallback enabled\n"
         f"**Idle trigger:** 15 minutes; random starter every 15–30 minutes."
     )
