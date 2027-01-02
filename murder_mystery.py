@@ -267,9 +267,11 @@ class JoinButton(discord.ui.Button):
             await interaction.response.send_message("This game is full.", ephemeral=True)
             return
         game.players[interaction.user.id] = interaction.user
+        # Acknowledge before rebuilding the Components V2 layout.
+        await interaction.response.defer()
         updated_view = LobbyView(game)
         updated_view.message_id = interaction.message.id
-        await interaction.response.edit_message(view=updated_view)
+        await interaction.message.edit(view=updated_view)
 
 
 class StartButton(discord.ui.Button):
@@ -512,14 +514,16 @@ async def murder_start(interaction: discord.Interaction):
     if interaction.channel_id in games:
         await interaction.response.send_message("There's already a Murder Mystery game in this channel.", ephemeral=True)
         return
+    # Defer immediately so Discord does not expire the slash-command interaction
+    # while the lobby's Components V2 view is being constructed and sent.
+    await interaction.response.defer()
     case_name, locations = random.choice(CASES)
     game = MurderGame(interaction.guild.id, interaction.channel_id, interaction.user.id, case_name, locations)
     if isinstance(interaction.user, discord.Member):
         game.players[interaction.user.id] = interaction.user
     games[interaction.channel_id] = game
     view = LobbyView(game)
-    await interaction.response.send_message(view=view)
-    game.message = await interaction.original_response()
+    game.message = await interaction.followup.send(view=view, wait=True)
     view.message_id = game.message.id
 
 
