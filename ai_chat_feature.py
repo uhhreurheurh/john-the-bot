@@ -238,12 +238,16 @@ async def _answer_member(message: discord.Message) -> None:
 
 async def handle_message(message: discord.Message) -> None:
     """Track member activity and answer direct replies/mentions in the configured channel."""
+    configured_channel_id = _channel_id()
+    channel_parent_id = getattr(message.channel, "parent_id", None)
     if (
         message.guild is None
         or message.guild.id != MAIN_SERVER
         or message.author.bot
         or message.webhook_id is not None
-        or message.channel.id != _channel_id()
+        or configured_channel_id is None
+        or message.channel.id != configured_channel_id
+        and channel_parent_id != configured_channel_id
     ):
         return
     if not isinstance(message.channel, (discord.TextChannel, discord.Thread)):
@@ -265,8 +269,19 @@ async def handle_message(message: discord.Message) -> None:
         return
 
     replied_to_bot = False
-    if message.reference and isinstance(message.reference.resolved, discord.Message):
-        replied_to_bot = message.reference.resolved.author.id == (bot.user.id if bot.user else 0)
+    if message.reference and bot.user is not None:
+        referenced_message = message.reference.resolved
+        if not isinstance(referenced_message, discord.Message):
+            try:
+                referenced_message = await message.channel.fetch_message(
+                    message.reference.message_id
+                )
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                referenced_message = None
+        replied_to_bot = (
+            isinstance(referenced_message, discord.Message)
+            and referenced_message.author.id == bot.user.id
+        )
     mentioned_bot = bot.user is not None and bot.user in message.mentions
     if (replied_to_bot or mentioned_bot) and content and not content.startswith(","):
         await _answer_member(message)
