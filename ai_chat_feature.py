@@ -112,7 +112,7 @@ def _github_save_settings() -> None:
     except RuntimeError as error:
         if not str(error).startswith("GitHub API HTTP 404:"):
             raise
-    serialized = json.dumps(_settings, indent=2) + "\\n"
+    serialized = json.dumps(_settings, indent=2) + "\n"
     payload = {
         "message": "Update ai_chat_settings.json",
         "content": base64.b64encode(serialized.encode("utf-8")).decode("ascii"),
