@@ -45,11 +45,19 @@ jobs:
 
           required = {
               'uwuify', 'unuwuify', 'uwucount',
-              'hoodify', 'unhoodify', 'hoodcount', 'custom',
+              'hoodify', 'unhoodify', 'hoodcount', 'custom', 'ai',
           }
           registered = {command.name for command in bot.tree.get_commands()}
           missing = required - registered
           assert not missing, f'Missing root commands: {sorted(missing)}'
+
+          ai_group = bot.tree.get_command('ai')
+          assert isinstance(ai_group, app_commands.Group), 'Missing /ai group'
+          expected_ai_subcommands = {'on', 'off', 'status', 'channel'}
+          actual_ai_subcommands = {command.name for command in ai_group.commands}
+          assert expected_ai_subcommands <= actual_ai_subcommands, (
+              f'Missing AI chat subcommands: {sorted(expected_ai_subcommands - actual_ai_subcommands)}'
+          )
 
           custom_group = bot.tree.get_command('custom')
           assert isinstance(custom_group, app_commands.Group), 'Missing /custom group'
