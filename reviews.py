@@ -1262,28 +1262,27 @@ def clamp_embed_field_value(value, limit: int = EMBED_FIELD_VALUE_LIMIT) -> str:
 # REVIEW LOGGING
 # ============================================================
 
+async def review_layout(text: str, *, components=(), timeout=None):
+    """Build a Components V2 message without legacy content or embeds."""
+    view = discord.ui.LayoutView(timeout=timeout)
+    view.add_item(discord.ui.Container(discord.ui.TextDisplay(text[:4000])))
+    if components:
+        view.add_item(discord.ui.ActionRow(*components))
+    return view
+
+
 async def log_review_event(title, description, fields=None, color=None):
-    """Send review activity to the configured log channel."""
+    """Send review activity to the configured log channel using Components V2."""
     try:
         channel = bot.get_channel(REVIEW_LOG_CHANNEL_ID)
         if channel is None:
             channel = await bot.fetch_channel(REVIEW_LOG_CHANNEL_ID)
 
-        embed = discord.Embed(
-            title=title,
-            description=description,
-            color=color or discord.Color.blurple(),
-            timestamp=discord.utils.utcnow(),
-        )
-
+        parts = [f"## {title}", description]
         for name, value, inline in fields or []:
-            embed.add_field(
-                name=name,
-                value=clamp_embed_field_value(value),
-                inline=inline,
-            )
-
-        await channel.send(embed=embed)
+            parts.append(f"**{name}**\n{clamp_embed_field_value(value, 900)}")
+        message = "\n\n".join(part for part in parts if part)
+        await channel.send(view=await review_layout(message))
     except Exception:
         # Logging must never break the review system.
         pass
@@ -1527,32 +1526,23 @@ class StarSelect(discord.ui.Select):
         )
 
 
-class StarView(discord.ui.View):
+class StarView(discord.ui.LayoutView):
 
-    def __init__(
-        self,
-        target: discord.Member,
-        reviewer_id: int
-    ):
+    def __init__(self, target: discord.Member, reviewer_id: int):
         super().__init__(timeout=120)
-
         self.reviewer_id = reviewer_id
+        self.add_item(discord.ui.Container(
+            discord.ui.TextDisplay("**Select your star rating:**")
+        ))
+        self.add_item(discord.ui.ActionRow(StarSelect(target, reviewer_id)))
 
-        self.add_item(
-            StarSelect(target, reviewer_id)
-        )
-
-    async def interaction_check(
-        self,
-        interaction: discord.Interaction
-    ) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.reviewer_id:
             await interaction.response.send_message(
                 "❌ This review prompt belongs to another user. Use /review yourself.",
-                ephemeral=True
+                ephemeral=True,
             )
             return False
-
         return True
 
 
@@ -1624,136 +1614,62 @@ async def review(
 # REVIEW PAGINATION
 # ============================================================
 
-class ReviewPagination(discord.ui.View):
+class ReviewPagination(discord.ui.LayoutView):
 
-    def __init__(
-        self,
-        target: discord.Member,
-        reviews: list
-    ):
+    def __init__(self, target: discord.Member, reviews: list, page: int = 0):
         super().__init__(timeout=180)
-
         self.target = target
         self.reviews = reviews
-        self.page = 0
+        self.page = page
+        self.per_page = 3  # Components V2 has a 4,000-character total text limit.
 
-        self.per_page = 5
+        previous = discord.ui.Button(
+            emoji="◀", style=discord.ButtonStyle.secondary,
+            disabled=self.page == 0,
+        )
+        next_button = discord.ui.Button(
+            emoji="▶", style=discord.ButtonStyle.secondary,
+            disabled=(self.page + 1) * self.per_page >= len(self.reviews),
+        )
+        previous.callback = self.previous
+        next_button.callback = self.next
+        self.add_item(discord.ui.Container(discord.ui.TextDisplay(self.make_content())))
+        self.add_item(discord.ui.ActionRow(previous, next_button))
 
-        self.previous.disabled = True
-
-        if len(reviews) <= self.per_page:
-            self.next.disabled = True
-
-    def make_embed(self):
-
+    def make_content(self):
         start = self.page * self.per_page
-        end = start + self.per_page
-
-        page_reviews = self.reviews[start:end]
-
-        # Keep this module independent from leaderboard.py.
-        # Calculate the stats directly from the shared review store.
-        stats = _aggregate_target_stats(
-            {"reviews": self.reviews},
-            self.target.id,
-        )
-        embed = discord.Embed(
-            title=f"reviews for {self.target.display_name}",
-            color=discord.Color.dark_grey()
-        )
-
-        embed.set_thumbnail(
-            url=self.target.display_avatar.url
-        )
-
-        embed.description = (
-            f"🟢 **{stats['approved']}**  "
-            f"🟠 **{stats['neutral']}**  "
-            f"🔴 **{stats['negative']}**\n"
-        )
+        page_reviews = self.reviews[start:start + self.per_page]
+        stats = _aggregate_target_stats({"reviews": self.reviews}, self.target.id)
+        parts = [
+            f"## Reviews for {self.target.display_name}",
+            f"🟢 **{stats['approved']}**  🟠 **{stats['neutral']}**  🔴 **{stats['negative']}**",
+        ]
 
         for review in page_reviews:
-
-            reviewer = self.target.guild.get_member(
-                review["reviewer_id"]
+            reviewer = self.target.guild.get_member(int(review["reviewer_id"]))
+            reviewer_name = reviewer.display_name if reviewer else "Unknown User"
+            reviewer_mention = reviewer.mention if reviewer else f"<@{review['reviewer_id']}>"
+            parts.append(
+                f"**{review_approval_emoji(int(review['rating']))} "
+                f"{review_stars(review['rating'])} — by {reviewer_name} · ID {review['id']}**\n"
+                f"{reviewer_mention}\n> {review['comment']}"
             )
 
-            if reviewer:
-                reviewer_name = reviewer.display_name
-                reviewer_mention = reviewer.mention
-            else:
-                reviewer_name = "Unknown User"
-                reviewer_mention = f"<@{review['reviewer_id']}>"
+        total_pages = max(1, (len(self.reviews) + self.per_page - 1) // self.per_page)
+        parts.append(f"-# Page {self.page + 1}/{total_pages}")
+        return "\n\n".join(parts)[:4000]
 
-            embed.add_field(
-                name=(
-                    f"{review_approval_emoji(int(review['rating']))} "
-                    f"{review_stars(review['rating'])} — "
-                    f"by {reviewer_name} · ID {review['id']}"
-                ),
-                value=clamp_embed_field_value(
-                    f"{reviewer_mention}\n"
-                    f"> {review['comment']}"
-                ),
-                inline=False
-            )
-
-        total_pages = max(
-            1,
-            (len(self.reviews) + self.per_page - 1)
-            // self.per_page
-        )
-
-        embed.set_footer(
-            text=f"Page {self.page + 1}/{total_pages}"
-        )
-
-        return embed
-
-    @discord.ui.button(
-        emoji="◀",
-        style=discord.ButtonStyle.secondary
-    )
-    async def previous(
-        self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button
-    ):
-
-        if self.page > 0:
-            self.page -= 1
-
-        self.next.disabled = False
-        self.previous.disabled = self.page == 0
-
+    async def previous(self, interaction: discord.Interaction):
+        page = max(0, self.page - 1)
         await interaction.response.edit_message(
-            embed=self.make_embed(),
-            view=self
+            view=ReviewPagination(self.target, self.reviews, page)
         )
 
-    @discord.ui.button(
-        emoji="▶",
-        style=discord.ButtonStyle.secondary
-    )
-    async def next(
-        self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button
-    ):
-
-        max_page = (
-            len(self.reviews) - 1
-        ) // self.per_page
-
-        if self.page < max_page:
-            self.page += 1
-
-        self.previous.disabled = False
-        self.next.disabled = self.page >= max_page
-
+    async def next(self, interaction: discord.Interaction):
+        max_page = max(0, (len(self.reviews) - 1) // self.per_page)
+        page = min(max_page, self.page + 1)
         await interaction.response.edit_message(
-            embed=self.make_embed(),
-            view=self
+            view=ReviewPagination(self.target, self.reviews, page)
         )
 
 
@@ -1761,41 +1677,19 @@ class ReviewPagination(discord.ui.View):
 # REVIEW UPDATE / APPROVAL
 # ============================================================
 
-def review_update_embed(request, status=None, moderator_id=None):
-    embed = discord.Embed(
-        title=f'Review Update Request #{request["id"]}',
-        description=f'<@{request["reviewer_id"]}> requested an update for <@{request["target_id"]}>.',
-        color=discord.Color.orange() if status is None else (discord.Color.green() if status == 'approved' else discord.Color.red()),
+def review_update_text(request, status=None, moderator_id=None):
+    decision = (
+        f"**Decision**\\n{status.title()} by <@{moderator_id}>"
+        if status else "Awaiting moderator approval."
     )
-    embed.add_field(
-        name='Current Vote',
-        value=clamp_embed_field_value(
-            f'{review_stars(request["old_rating"])}\n> {request["old_comment"]}'
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name='Proposed Vote',
-        value=clamp_embed_field_value(
-            f'{review_stars(request["new_rating"])}\n> {request["new_comment"]}'
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name='Reason for Update',
-        value=clamp_embed_field_value(
-            request.get("update_reason") or "No reason provided."
-        ),
-        inline=False,
-    )
-    if status:
-        embed.add_field(
-            name='Decision',
-            value=f'{status.title()} by <@{moderator_id}>',
-            inline=False,
-        )
-    embed.set_footer(text='Review update awaiting moderator approval. Use the buttons below.')
-    return embed
+    return "\\n\\n".join([
+        f"## Review Update Request #{request['id']}",
+        f"<@{request['reviewer_id']}> requested an update for <@{request['target_id']}>.",
+        f"**Current Vote**\\n{review_stars(request['old_rating'])}\\n> {request['old_comment']}",
+        f"**Proposed Vote**\\n{review_stars(request['new_rating'])}\\n> {request['new_comment']}",
+        f"**Reason for Update**\\n{request.get('update_reason') or 'No reason provided.'}",
+        decision,
+    ])[:4000]
 
 
 async def post_review_update_request(request_id):
@@ -1806,8 +1700,7 @@ async def post_review_update_request(request_id):
     if channel is None:
         channel = await bot.fetch_channel(REVIEW_UPDATE_APPROVAL_CHANNEL_ID)
     approval_message = await channel.send(
-        embed=review_update_embed(request),
-        view=ReviewUpdateApprovalView(request_id),
+        view=ReviewUpdateApprovalView(request),
     )
     await asyncio.to_thread(
         set_review_update_message,
@@ -1818,28 +1711,26 @@ async def post_review_update_request(request_id):
     return approval_message
 
 
-class ReviewUpdateApprovalView(discord.ui.View):
-    """Persistent Approve/Reject buttons for moderator review of vote updates."""
-    def __init__(self, request_id: int, disabled: bool = False):
-        super().__init__(timeout=None)
-        self.request_id = request_id
+class ReviewUpdateApprovalView(discord.ui.LayoutView):
+    """Persistent Components V2 Approve/Reject controls."""
 
+    def __init__(self, request, status=None, moderator_id=None, disabled=False):
+        super().__init__(timeout=None)
+        self.request_id = int(request["id"])
+        self.add_item(discord.ui.Container(
+            discord.ui.TextDisplay(review_update_text(request, status, moderator_id))
+        ))
         approve_button = discord.ui.Button(
-            label='Approve',
-            style=discord.ButtonStyle.success,
-            custom_id=f'review_update_approve:{request_id}',
-            disabled=disabled,
+            label="Approve", style=discord.ButtonStyle.success,
+            custom_id=f"review_update_approve:{self.request_id}", disabled=disabled,
         )
         reject_button = discord.ui.Button(
-            label='Reject',
-            style=discord.ButtonStyle.danger,
-            custom_id=f'review_update_reject:{request_id}',
-            disabled=disabled,
+            label="Reject", style=discord.ButtonStyle.danger,
+            custom_id=f"review_update_reject:{self.request_id}", disabled=disabled,
         )
         approve_button.callback = self.approve_callback
         reject_button.callback = self.reject_callback
-        self.add_item(approve_button)
-        self.add_item(reject_button)
+        self.add_item(discord.ui.ActionRow(approve_button, reject_button))
 
     async def approve_callback(self, interaction: discord.Interaction):
         await handle_review_update_decision(interaction, self.request_id, True)
@@ -1999,8 +1890,9 @@ async def handle_review_update_decision(interaction: discord.Interaction, reques
         if channel is not None and request['approval_message_id']:
             message = await channel.fetch_message(request['approval_message_id'])
             await message.edit(
-                embed=review_update_embed(request, status, interaction.user.id),
-                view=ReviewUpdateApprovalView(request_id, disabled=True),
+                view=ReviewUpdateApprovalView(
+                    request, status, interaction.user.id, disabled=True,
+                ),
             )
     except Exception:
         pass
@@ -2020,7 +1912,7 @@ async def register_pending_review_update_views():
     for request in pending_requests:
         try:
             bot.add_view(
-                ReviewUpdateApprovalView(request['id']),
+                ReviewUpdateApprovalView(request),
                 message_id=request['approval_message_id'],
             )
         except Exception:
@@ -2161,10 +2053,7 @@ async def reviews(
         reviews=review_list
     )
 
-    await interaction.response.send_message(
-        embed=view.make_embed(),
-        view=view
-    )
+    await interaction.response.send_message(view=view)
 
 
 
