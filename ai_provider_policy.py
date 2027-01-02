@@ -60,6 +60,42 @@ def trident_chat_models(
     return [*preferred, *fallbacks]
 
 
+def trident_catalog_chat_models(payload: object) -> list[str]:
+    """Extract unique Trident chat model IDs, excluding embedding-only entries."""
+    if isinstance(payload, dict):
+        records = payload.get("data") or payload.get("models") or []
+    elif isinstance(payload, list):
+        records = payload
+    else:
+        return []
+
+    if not isinstance(records, list):
+        return []
+
+    model_ids: list[str] = []
+    for record in records:
+        if isinstance(record, str):
+            model_id = record.strip()
+            metadata = ""
+        elif isinstance(record, dict):
+            model_id = record.get("id") or record.get("name") or ""
+            metadata = " ".join(
+                str(record.get(field, ""))
+                for field in ("type", "modality", "task", "capability")
+            ).casefold()
+        else:
+            continue
+
+        if not isinstance(model_id, str):
+            continue
+        model_id = model_id.strip()
+        if not model_id or "embed" in model_id.casefold() or "embed" in metadata:
+            continue
+        if model_id not in model_ids:
+            model_ids.append(model_id)
+    return model_ids
+
+
 def cooldown_seconds(
     status_code: int | None = None,
     retry_after: str | None = None,
