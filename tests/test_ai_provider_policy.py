@@ -1,6 +1,11 @@
 import unittest
 
-from ai_provider_policy import cooldown_seconds, gemini_chat_models, ready_candidates
+from ai_provider_policy import (
+    cooldown_seconds,
+    gemini_chat_models,
+    ready_candidates,
+    trident_chat_models,
+)
 
 
 class ProviderPolicyTests(unittest.TestCase):
@@ -52,6 +57,27 @@ class ProviderPolicyTests(unittest.TestCase):
             ],
         )
 
+
+    def test_trident_chat_models_keep_primary_and_add_catalog_fallbacks(self):
+        self.assertEqual(
+            trident_chat_models("DeepSeek-V4-Flash-Workspace"),
+            [
+                "DeepSeek-V4-Flash-Workspace",
+                "LongCat-2.6-Flash-Preview",
+                "MiniMaxAI/MiniMax-M2.7",
+                "Qwen/Qwen3-14B-AWQ",
+            ],
+        )
+
+    def test_trident_chat_models_deduplicate_primary_and_ignore_blank_values(self):
+        self.assertEqual(
+            trident_chat_models(" MiniMaxAI/MiniMax-M2.7 "),
+            [
+                "MiniMaxAI/MiniMax-M2.7",
+                "LongCat-2.6-Flash-Preview",
+                "Qwen/Qwen3-14B-AWQ",
+            ],
+        )
 
 if __name__ == "__main__":
     unittest.main()
