@@ -1230,6 +1230,11 @@ async def on_message(message: discord.Message):
     if message.webhook_id is not None and not proxy_message:
         return
 
+    # AI chat handles text channels and threads. Run it before the legacy
+    # text-channel-only command pipeline returns for thread messages.
+    if isinstance(message.channel, (discord.TextChannel, discord.Thread)):
+        await ai_chat_feature.handle_message(message)
+
     if not isinstance(message.channel, discord.TextChannel):
         return
 
@@ -1282,7 +1287,6 @@ async def on_message(message: discord.Message):
     # Award eligible chat activity through the existing Client on_message event.
     # The economy handler catches its own errors so rewards never break commands.
     await economy_feature.chat_activity_listener(message)
-    await ai_chat_feature.handle_message(message)
 
     # Parse the readable spaced prefix syntax once so all handlers can use it.
     spaced_parts = content.split(maxsplit=2)
