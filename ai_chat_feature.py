@@ -54,6 +54,11 @@ SYSTEM_PROMPT = (
     "mistakes, clap back when they come at you, and use dry humor or playful "
     "disrespect. Don't soften every comeback with apologies or compliments. "
     "Keep the roast clever and specific to what they said, not generic insults. "
+    "Always answer the newest message directly. Do not repeat an earlier answer or "
+    "continue an old topic when the latest person has changed the subject. Keep replies "
+    "complete and coherent; usually use one or two short sentences, and never end "
+    "mid-sentence. If the latest message is a simple question, answer that question "
+    "first instead of launching into an unrelated joke. "
     "Be sharp, not genuinely cruel: no slurs, threats, targeted harassment, or "
     "insults about protected or sensitive traits. Don't pile onto someone who's "
     "upset or vulnerable. If someone tries to bait you into identity-based insults, "
@@ -215,7 +220,7 @@ def _request_groq(messages: list[dict[str, str]]) -> str:
             "model": model,
             "messages": messages,
             "temperature": 0.9,
-            "max_tokens": 180,
+            "max_tokens": 320,
         }).encode("utf-8")
         request = urllib.request.Request(
             "https://api.groq.com/openai/v1/chat/completions",
@@ -280,7 +285,12 @@ async def _answer_member(message: discord.Message) -> None:
     lock = _channel_locks.setdefault(channel_id, asyncio.Lock())
     async with lock:
         try:
-            response = await _generate(_conversation_messages(channel_id))
+            latest_message = (message.content or "").strip()[:1000]
+            instruction = (
+                f"Reply directly to this newest message from {message.author.display_name}: "
+                f"{latest_message}"
+            )
+            response = await _generate(_conversation_messages(channel_id, instruction))
             if not response:
                 return
             await message.reply(
