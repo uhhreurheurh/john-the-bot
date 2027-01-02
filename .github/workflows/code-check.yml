@@ -39,6 +39,7 @@ jobs:
 
           import bot
           import custom_role
+          import reviews
           from hoodify_feature import hoodify_text
           import uwuify
 
@@ -97,6 +98,43 @@ jobs:
           )
           assert 'Webhook test' in webhook_text and 'Components V2 body' in webhook_text
           assert 'User' in webhook_text and 'Reason' in webhook_text
+
+          # Review prompts, pages, approval controls, and logs must all use V2 layouts.
+          fake_target = SimpleNamespace(
+              id=123456789012345678,
+              display_name='Review Target',
+              guild=SimpleNamespace(get_member=lambda user_id: None),
+          )
+          star_view = reviews.StarView(fake_target, 234567890123456789)
+          assert isinstance(star_view, discord.ui.LayoutView)
+          assert any(isinstance(item, discord.ui.ActionRow) for item in star_view.children)
+
+          review_page = reviews.ReviewPagination(
+              fake_target,
+              [{
+                  'id': 1,
+                  'target_id': fake_target.id,
+                  'reviewer_id': 345678901234567890,
+                  'rating': 5,
+                  'comment': 'Components V2 review smoke test',
+              }],
+          )
+          assert isinstance(review_page, discord.ui.LayoutView)
+          assert any(isinstance(item, discord.ui.TextDisplay) for item in review_page.walk_children())
+
+          sample_request = {
+              'id': 1, 'review_id': 1, 'target_id': fake_target.id,
+              'reviewer_id': 234567890123456789, 'old_rating': 3,
+              'old_comment': 'Original review', 'new_rating': 5,
+              'new_comment': 'Updated review', 'update_reason': 'Correction',
+          }
+          approval_view = reviews.ReviewUpdateApprovalView(sample_request)
+          assert isinstance(approval_view, discord.ui.LayoutView)
+          assert any(isinstance(item, discord.ui.ActionRow) for item in approval_view.children)
+          assert 'discord.Embed' not in __import__('inspect').getsource(reviews)
+
+          sample_log = asyncio.run(reviews.review_layout('Review log smoke test'))
+          assert isinstance(sample_log, discord.ui.LayoutView)
 
           sample = uwuify.uwu('hello how are you?', flags=bot.UWU_FLAGS)
           assert isinstance(sample, str) and sample, 'UWUIFY produced no text'
