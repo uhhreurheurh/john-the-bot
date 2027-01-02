@@ -30,6 +30,7 @@ import blackjack as blackjack_feature
 ALLOWED_ROLE_IDS = {
     1306082718060384399,
     1341594605686358047,
+    1369748586753032294,
 }
 REGISTRY_FILE = Path(__file__).with_name("custom_roles.json")
 SHARES_FILE = Path(__file__).with_name("custom_role_shares.json")
