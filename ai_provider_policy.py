@@ -78,7 +78,7 @@ def trident_catalog_chat_models(payload: object) -> list[str]:
             model_id = record.strip()
             metadata = ""
         elif isinstance(record, dict):
-            model_id = record.get("id") or record.get("name") or ""
+            model_id = record.get("id") or ""
             metadata = " ".join(
                 str(record.get(field, ""))
                 for field in ("type", "modality", "task", "capability")
