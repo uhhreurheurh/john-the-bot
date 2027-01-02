@@ -284,7 +284,7 @@ async def handle_message(message: discord.Message) -> None:
             and referenced_message.author.id == bot.user.id
         )
     mentioned_bot = bot.user is not None and bot.user in message.mentions
-    said_john = bool(re.search(r"\\bjohn\\b", content, re.IGNORECASE))
+    said_john = bool(re.search(r"\bjohn\b", content, re.IGNORECASE))
     if (replied_to_bot or mentioned_bot or said_john) and content and not content.startswith(","):
         await _answer_member(message)
 
