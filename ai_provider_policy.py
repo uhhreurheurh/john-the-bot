@@ -22,21 +22,23 @@ def gemini_chat_models(primary_model: str | None) -> list[str]:
         if isinstance(model, str) and model.strip()
     ))
 
-TRIDENT_FALLBACK_MODELS = (
-    "LongCat-2.6-Flash-Preview",
-    "MiniMaxAI/MiniMax-M2.7",
-    "Qwen/Qwen3-14B-AWQ",
+TRIDENT_CHAT_MODELS = (
+    "abliterated-large-flash",
+    "deepseek-ai/deepseek-v4.1-flash-abliterated",
+    "qwen/qwen4-35b-abliterated",
+    "huihui-ai/huihui-qwen3.8-27b-abliterated",
+    "grok-4.7",
+    "grok-4.1-fast",
+    "grok-chat-fast",
 )
 
 
 def trident_chat_models(primary_model: str | None) -> list[str]:
-    """Keep the configured Trident model first, then try catalog chat fallbacks."""
-    candidates = (primary_model, *TRIDENT_FALLBACK_MODELS)
-    return list(dict.fromkeys(
-        model.strip()
-        for model in candidates
-        if isinstance(model, str) and model.strip()
-    ))
+    """Allow only explicitly catalogued abliterated and Grok Trident chat models."""
+    selected = primary_model.strip() if isinstance(primary_model, str) else ""
+    if selected not in TRIDENT_CHAT_MODELS:
+        selected = TRIDENT_CHAT_MODELS[0]
+    return [selected, *(model for model in TRIDENT_CHAT_MODELS if model != selected)]
 
 
 def cooldown_seconds(
