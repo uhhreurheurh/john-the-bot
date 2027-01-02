@@ -1262,10 +1262,13 @@ def clamp_embed_field_value(value, limit: int = EMBED_FIELD_VALUE_LIMIT) -> str:
 # REVIEW LOGGING
 # ============================================================
 
-async def review_layout(text: str, *, components=(), timeout=None):
+async def review_layout(text: str, *, components=(), timeout=None, accent_colour=None):
     """Build a Components V2 message without legacy content or embeds."""
     view = discord.ui.LayoutView(timeout=timeout)
-    view.add_item(discord.ui.Container(discord.ui.TextDisplay(text[:4000])))
+    view.add_item(discord.ui.Container(
+        discord.ui.TextDisplay(text[:4000]),
+        accent_colour=accent_colour,
+    ))
     if components:
         view.add_item(discord.ui.ActionRow(*components))
     return view
@@ -1281,8 +1284,14 @@ async def log_review_event(title, description, fields=None, color=None):
         parts = [f"## {title}", description]
         for name, value, inline in fields or []:
             parts.append(f"**{name}**\n{clamp_embed_field_value(value, 900)}")
+        parts.append(f"-# {discord.utils.format_dt(discord.utils.utcnow(), style='F')}")
         message = "\n\n".join(part for part in parts if part)
-        await channel.send(view=await review_layout(message))
+        await channel.send(
+            view=await review_layout(
+                message,
+                accent_colour=color or discord.Color.blurple(),
+            ),
+        )
     except Exception:
         # Logging must never break the review system.
         pass
@@ -1716,8 +1725,14 @@ class ReviewUpdateApprovalView(discord.ui.LayoutView):
     def __init__(self, request, status=None, moderator_id=None, disabled=False):
         super().__init__(timeout=None)
         self.request_id = int(request["id"])
+        accent_colour = (
+            discord.Color.orange() if status is None
+            else discord.Color.green() if status == "approved"
+            else discord.Color.red()
+        )
         self.add_item(discord.ui.Container(
-            discord.ui.TextDisplay(review_update_text(request, status, moderator_id))
+            discord.ui.TextDisplay(review_update_text(request, status, moderator_id)),
+            accent_colour=accent_colour,
         ))
         approve_button = discord.ui.Button(
             label="Approve", style=discord.ButtonStyle.success,
