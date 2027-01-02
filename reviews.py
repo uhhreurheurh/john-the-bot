@@ -1644,7 +1644,7 @@ class ReviewPagination(discord.ui.LayoutView):
         self.add_item(discord.ui.Container(
             discord.ui.Section(
                 discord.ui.TextDisplay(self.make_content()),
-                accessory=discord.ui.Thumbnail(url=self.target.display_avatar.url),
+                accessory=discord.ui.Thumbnail(self.target.display_avatar.url),
             )
         ))
         self.add_item(discord.ui.ActionRow(previous, next_button))
