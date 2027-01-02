@@ -292,17 +292,67 @@ def _conversation_messages(channel_id: int, instruction: str | None = None) -> l
     return messages
 
 
+def _is_model_question(content: str) -> bool:
+    return bool(re.search(
+        r"\b(?:what|which)\s+(?:ai\s+)?model\s+(?:are\s+you\s+running|do\s+you\s+use|is\s+this)\b|"
+        r"\bwhat\s+(?:model|ai)\s+are\s+you\b|"
+        r"\bwhich\s+llm\b",
+        content,
+        re.IGNORECASE,
+    ))
+
+
+def _is_generic_refusal(response: str) -> bool:
+    normalized = re.sub(r"[’']", "'", response.strip().casefold())
+    return bool(re.match(
+        r"^(?:i'?m sorry[, ]*)?(?:but )?i (?:cannot|can't) help with that\.?$",
+        normalized,
+    ))
+
+
 async def _answer_member(message: discord.Message) -> None:
     channel_id = message.channel.id
+    latest_message = (message.content or "").strip()[:1000]
+
+    # Answer model-identity questions deterministically so John never invents GPT versions.
+    if _is_model_question(latest_message):
+        response = (
+            "I'm running through Groq with " + _active_groq_model + " right now. "
+            "It can switch to another available Groq model automatically if one is rate-limited."
+        )
+        await message.reply(
+            response,
+            mention_author=False,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+        _last_ai_message[channel_id] = time.monotonic()
+        _unprompted_streak[channel_id] = 0
+        _history.setdefault(channel_id, []).append({"role": "assistant", "content": response})
+        return
     lock = _channel_locks.setdefault(channel_id, asyncio.Lock())
     async with lock:
         try:
-            latest_message = (message.content or "").strip()[:1000]
             instruction = (
                 f"Reply directly to this newest message from {message.author.display_name}: "
                 f"{latest_message}"
             )
-            response = await _generate(_conversation_messages(channel_id, instruction))
+            messages = _conversation_messages(channel_id, instruction)
+            response = await _generate(messages)
+            if _is_generic_refusal(response):
+                # Re-evaluate a generic refusal once; unclear harmless slang should get a question,
+                # not a canned safety message.
+                retry_messages = messages + [{
+                    "role": "system",
+                    "content": (
+                        "Your previous draft was a generic refusal. Re-read the actual newest "
+                        "message. If it is unclear or ordinary conversation, ask a short natural "
+                        "clarifying question. Do not invent a safety issue. Only refuse if the "
+                        "request itself clearly asks for harmful or disallowed help."
+                    ),
+                }]
+                response = await _generate(retry_messages)
+                if _is_generic_refusal(response):
+                    response = "Wait, what do you mean by that?"
             if not response:
                 return
             await message.reply(
