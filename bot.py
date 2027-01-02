@@ -54,8 +54,8 @@ TAG_ROLE_ID = 1560797397314175006
 # that mapping safely remains inactive until its replacement role ID is configured.
 TAG_ROLE_ID_2 = 1562258640952492213
 
-# Full one-way role-membership sync from the legacy main server.
-# It maps by unique role names and never copies permissions to target roles.
+# Legacy main-server all-role sync is intentionally disabled.
+ENABLE_LEGACY_ROLE_SYNC = False
 LEGACY_ROLE_SYNC_SOURCE_GUILD = 551166126596554775
 LEGACY_ROLE_SYNC_SKIP_SOURCE_ROLE_IDS = {1404636843630399488}
 LEGACY_ROLE_SYNC_REFRESH_SECONDS = 60
@@ -209,7 +209,6 @@ tag_servers = [
     401823090004328459,
     1369566527547772978,
     1175479734239498341,
-    551166126596554775,  # legacy main/source server
 ]
 
 # Specific tag role id for each tag server above.
@@ -221,7 +220,6 @@ tag_server_role_ids = [
     1545513671910883338,  # server 401823090004328459
     1545514277190762577,  # server 1369566527547772978
     1545514523924897892,  # server 1175479734239498341
-    1404636843630399488,  # server 551166126596554775
 ]
 
 # Second tag role to check in each tag server.
@@ -1243,43 +1241,9 @@ async def on_message(message: discord.Message):
     # Owner/admin-only manual reconciliation with an immediate diagnostic report.
     prefix_root = content.split(maxsplit=1)[0].casefold() if content else ""
     if prefix_root == ",synclegacyroles":
-        guild = message.guild
-        if guild is None or guild.id != MAIN_SERVER:
-            await message.reply(
-                "Run ,synclegacyroles in the new main server.",
-                mention_author=False,
-                allowed_mentions=discord.AllowedMentions.none(),
-            )
-            return
-        is_owner = guild.owner_id == message.author.id
-        is_admin = getattr(getattr(message.author, "guild_permissions", None), "administrator", False)
-        if not (is_owner or is_admin):
-            await message.reply(
-                "Only the server owner or an administrator can run this role sync.",
-                mention_author=False,
-                allowed_mentions=discord.AllowedMentions.none(),
-            )
-            return
-        status_message = await message.reply(
-            "Checking old-server role mappings and reconciling existing members…",
+        await message.reply(
+            "The old main-server role sync is disabled.",
             mention_author=False,
-            allowed_mentions=discord.AllowedMentions.none(),
-        )
-        bot_member = guild.me
-        if bot_member is None:
-            try:
-                bot_member = await guild.fetch_member(bot.user.id)
-            except discord.DiscordException:
-                bot_member = None
-        if bot_member is None:
-            report = "Role sync failed: couldn't load the bot's member record in the new main server."
-        else:
-            try:
-                report = await sync_legacy_roles_periodically(guild, bot_member, force=True)
-            except Exception as error:
-                report = f"Role sync failed: {type(error).__name__}: {str(error)[:350]}"
-        await status_message.edit(
-            content=report[:1900],
             allowed_mentions=discord.AllowedMentions.none(),
         )
         return
@@ -3740,7 +3704,7 @@ async def on_member_update(before: discord.Member, after: discord.Member):
                 await sync_ban_appeal_staff_roles(appeal_member)
         return
 
-    if after.guild.id == LEGACY_ROLE_SYNC_SOURCE_GUILD and before.roles != after.roles:
+    if ENABLE_LEGACY_ROLE_SYNC and after.guild.id == LEGACY_ROLE_SYNC_SOURCE_GUILD and before.roles != after.roles:
         await sync_legacy_role_member(after)
 
     source_pairs = dict(zip(tag_servers, tag_server_role_ids))
@@ -3905,8 +3869,7 @@ async def on_member_join(member: discord.Member):
         return
 
     """Reconcile a joining member against each independently configured role source."""
-    if member.guild.id == LEGACY_ROLE_SYNC_SOURCE_GUILD:
-        # Preserve the existing legacy-source sync behavior.
+    if ENABLE_LEGACY_ROLE_SYNC and member.guild.id == LEGACY_ROLE_SYNC_SOURCE_GUILD:
         await sync_legacy_role_member(member)
         return
 
@@ -3919,7 +3882,7 @@ async def on_member_join(member: discord.Member):
     if member.guild.id == MAIN_SERVER:
         # Keep legacy role restoration independent: a member need not belong to
         # the legacy source server to qualify for the separate second-tag role.
-        legacy_source_guild = bot.get_guild(LEGACY_ROLE_SYNC_SOURCE_GUILD)
+        legacy_source_guild = bot.get_guild(LEGACY_ROLE_SYNC_SOURCE_GUILD) if ENABLE_LEGACY_ROLE_SYNC else None
         if legacy_source_guild is not None:
             legacy_source_member = legacy_source_guild.get_member(member.id)
             if legacy_source_member is None:
@@ -4235,6 +4198,8 @@ async def sync_legacy_roles_periodically(
     """Reconcile legacy role membership and report mapping/assignment diagnostics."""
     global legacy_role_sync_last_full_scan
     now = time.monotonic()
+    if not ENABLE_LEGACY_ROLE_SYNC:
+        return "Legacy main-server role sync is disabled."
     if not force and now - legacy_role_sync_last_full_scan < LEGACY_ROLE_SYNC_REFRESH_SECONDS:
         return "Sync skipped: the previous reconciliation is still within its refresh interval."
 
@@ -4321,6 +4286,8 @@ async def run_initial_legacy_role_sync_once() -> None:
     """Run the all-member legacy sync once at startup; later syncs are member-specific."""
     global legacy_role_sync_initial_scan_started
 
+    if not ENABLE_LEGACY_ROLE_SYNC:
+        return
     destination = bot.get_guild(MAIN_SERVER)
     if destination is None:
         legacy_role_sync_initial_scan_started = False
@@ -5153,7 +5120,7 @@ async def on_ready():
 
     # Run the broad all-member role sync once per process. Subsequent joins and
     # source-role changes are handled by member-specific event handlers.
-    if not legacy_role_sync_initial_scan_started:
+    if ENABLE_LEGACY_ROLE_SYNC and not legacy_role_sync_initial_scan_started:
         legacy_role_sync_initial_scan_started = True
         asyncio.create_task(run_initial_legacy_role_sync_once())
 
